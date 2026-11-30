@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cómo incrustar el visor 360</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    h1 { font-size: 1.4rem; font-weight: 650; }
+    p, li { line-height: 1.5; }
+    pre { background: #f3f3f3; padding: 0.9rem 1rem; overflow-x: auto; border-radius: 6px; font-size: 0.85rem; }
+    iframe { width: 100%; max-width: 22.5rem; aspect-ratio: 9 / 16; border: 0; background: #111; display: block; margin: 1rem auto; }
+  </style>
+</head>
+<body>
+  <h1>Incrustar el visor 360</h1>
+  <p>Copia esta línea en la ficha del carro. Cambia <code>car</code> y <code>client</code> por los identificadores que te correspondan.</p>
+  <pre>&lt;iframe src="viewer/?car=fortuner&amp;client=demo" title="Vista 360" style="width:100%;max-width:360px;aspect-ratio:9/16;border:0" allowfullscreen&gt;&lt;/iframe&gt;</pre>
+  <p>Así se ve:</p>
+  <iframe src="viewer/?car=fortuner&amp;client=demo" title="Vista 360" allowfullscreen></iframe>
+</body>
+</html>

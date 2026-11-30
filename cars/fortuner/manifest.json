@@ -1,0 +1,25 @@
+{
+  "id": "fortuner",
+  "count": 36,
+  "start": 1.0,
+  "end": 22.6,
+  "loop": "provided on the command line",
+  "sizes": [
+    {
+      "width": 720,
+      "height": 1280,
+      "dir": "frames/720",
+      "pattern": "frames/720/{index:03d}.webp",
+      "bytes": 3707894
+    },
+    {
+      "width": 640,
+      "height": 1138,
+      "dir": "frames/640",
+      "pattern": "frames/640/{index:03d}.webp",
+      "bytes": 3152748
+    }
+  ],
+  "filePattern": "frames/{width}/{index:03d}.webp",
+  "blurPlates": true
+}
