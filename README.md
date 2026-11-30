@@ -55,3 +55,5 @@ Cuando esté activo, las direcciones son:
 - Ejemplo del iframe: https://gustavovasconez-cpu.github.io/visor360/embed.html
 
 Si editas `clients.json` para encender o apagar un cliente, el visor pide ese archivo sin usar la caché del navegador. Aun así, GitHub Pages puede tardar unos 10 minutos en mostrar el cambio, porque guarda los archivos en su propia caché.
+
+Demo en vivo: https://gustavovasconez-cpu.github.io/visor360/viewer/?car=fortuner&client=demo
