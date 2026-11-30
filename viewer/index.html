@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vista 360</title>
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+  <div id="app">
+    <p id="message" hidden>Vista 360 no disponible</p>
+    <div id="viewer" hidden>
+      <img id="frame" alt="Vista 360 del vehículo" draggable="false">
+      <p id="hint">Arrastra para girar</p>
+      <div id="progress" aria-live="polite">
+        <span id="bar"></span>
+        <span id="label"></span>
+      </div>
+    </div>
+  </div>
+  <script src="viewer.js"></script>
+</body>
+</html>

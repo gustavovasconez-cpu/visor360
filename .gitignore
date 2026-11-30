@@ -1,0 +1,7 @@
+# Videos de entrada. El sitio publicado solo usa los cuadros ya extraídos.
+input/
+*.mp4
+
+# Cachés de Python
+__pycache__/
+*.py[cod]
