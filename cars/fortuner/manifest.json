@@ -11,16 +11,16 @@
       "height": 1280,
       "dir": "frames/720",
       "pattern": "frames/720/{index:03d}.webp",
-      "bytes": 2756626
+      "bytes": 3479280
     },
     {
       "width": 640,
       "height": 1138,
       "dir": "frames/640",
       "pattern": "frames/640/{index:03d}.webp",
-      "bytes": 2344936
+      "bytes": 2969050
     }
   ],
   "filePattern": "frames/{width}/{index:03d}.webp",
-  "blurPlates": true
+  "maskPlates": true
 }

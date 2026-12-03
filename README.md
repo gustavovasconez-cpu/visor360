@@ -44,7 +44,7 @@ El botón **Copiar código** copia el iframe con la dirección absoluta de GitHu
 Hace falta numpy (`pip install numpy` si falta) y FFmpeg.
 
 ```bash
-python3 process.py video.mp4 cars/fortuner --frames 36 --width 720 --mobile-width 640 --quality 80 --blur-plates
+python3 process.py video.mp4 cars/fortuner --frames 36 --width 720 --mobile-width 640 --quality 80 --mask-plates
 ```
 
 Qué hace el script, en orden:
@@ -58,7 +58,11 @@ Si pasas `--start` y `--end`, se usa ese tramo y el resto igual. `--width` no ag
 
 En ese ejemplo el cierre automático quedó en 0,75 s → 26,0 s (el primer cuadro publicado cae en 0,88 s). El parecido entre el primer cuadro y el último es 0,43; el parecido entre el primero y el segundo es 0,65. Antes, con el corte a mano 1,0 s → 22,6 s, el salto del cierre era mucho más grande (el último cuadro ya estaba en otro fondo y más cerca del carro).
 
-La placa se tapa con `--blur-plates`. Las cajas están en `PLATE_BOXES`, al inicio de `process.py`, en fracciones del cuadro (no en píxeles) y por tramos de tiempo. Son grandes a propósito, para que el temblor no deje la placa a la vista. Si procesas otro carro, edita esa lista.
+La placa no se toca salvo que pases `--mask-plates`. Si al grabar la tapas con la mano o con un papel, deja el flag apagado y el cuadro sale igual que el video.
+
+Con `--mask-plates` el script mira cada cuadro y busca la fila de caracteres grandes. Pinta un rectángulo, del color de la placa, sobre todos menos el primero y el último. El parachoques, la parrilla y las luces no entran en la máscara. En un costado, donde no hay placa, no pinta nada.
+
+El Fortuner publicado se generó con `--mask-plates`. En el frente y atrás se lee la primera letra y el último dígito; el resto de la placa no.
 
 El resultado queda en `cars/<id>/`: `manifest.json` y `frames/<ancho>/000.webp` …
 

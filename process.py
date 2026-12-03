@@ -3,7 +3,8 @@
 
 FFmpeg decodes and encodes. Numpy estimates the spin: where the lap closes,
 how far the camera has walked (horizontal phase correlation), which neighbor
-is sharpest, and a light shake correction.
+is sharpest, and a light shake correction. With --mask-plates it also covers
+the middle characters of a plate it can see. Masking is off unless you ask.
 """
 
 from __future__ import annotations
@@ -18,18 +19,6 @@ from pathlib import Path
 
 import numpy as np
 
-
-# License-plate boxes as fractions of the rotated frame (x, y, w, h).
-# Times are seconds in the source video. The boxes are large on purpose so a
-# bit of handheld shake still covers the plate. Edit them for another car.
-# The last range runs to the end of the clip (the walker comes back to the front
-# and stays there).
-PLATE_BOXES = [
-    # t0, t1, x, y, w, h
-    (0.0, 4.15, 0.00, 0.46, 1.00, 0.46),
-    (8.0, 15.2, 0.00, 0.40, 1.00, 0.44),
-    (21.0, 1.0e9, 0.00, 0.48, 1.00, 0.48),
-]
 
 ANALYSIS_FPS = 8
 ANALYSIS_WIDTH = 72
@@ -474,44 +463,6 @@ def jitter_at(dx, dy, indexes):
     return jx[take], jy[take]
 
 
-def boxes_for_time(t, width, height):
-    boxes = []
-    for t0, t1, fx, fy, fw, fh in PLATE_BOXES:
-        if t0 <= t < t1:
-            boxes.append(
-                (
-                    int(round(fx * width)),
-                    int(round(fy * height)),
-                    max(2, int(round(fw * width))),
-                    max(2, int(round(fh * height))),
-                )
-            )
-    return boxes
-
-
-def clamp_box(box, width, height):
-    x, y, w, h = box
-    x = max(0, min(int(x), width - 2))
-    y = max(0, min(int(y), height - 2))
-    w = max(2, min(int(w), width - x))
-    h = max(2, min(int(h), height - y))
-    w = even(w)
-    h = even(h)
-    if w < 2 or h < 2 or x + w > width or y + h > height:
-        # even() may have pushed past the edge
-        w = min(w, width - x)
-        h = min(h, height - y)
-        w -= w % 2
-        h -= h % 2
-    if w < 2 or h < 2:
-        return None
-    return x, y, w, h
-
-
-def blur_radius(width):
-    return max(14, int(round(width * 0.055)))
-
-
 def crop_box(rot_w, rot_h, shift_x, shift_y, margin=0.03):
     """Inset crop that can slide a little to cancel shake. Returns w:h:x:y."""
     crop_w = even(rot_w * (1 - 2 * margin))
@@ -526,35 +477,17 @@ def crop_box(rot_w, rot_h, shift_x, shift_y, margin=0.03):
     return f"{crop_w}:{crop_h}:{x}:{y}"
 
 
-def build_filter(rot_filter, boxes, out_w, src_w, src_h, crop):
-    prefix = [rot_filter] if rot_filter else []
-    tail = []
+def build_filter(rot_filter, out_w, crop):
+    parts = []
+    if rot_filter:
+        parts.append(rot_filter)
     if crop:
-        tail.append("crop=" + crop)
-    tail.append(f"scale={out_w}:-2")
-    radius = blur_radius(src_w)
-    valid = []
-    for raw in boxes:
-        box = clamp_box(raw, src_w, src_h)
-        if box is not None:
-            valid.append(box)
-    if not valid:
-        return "simple", ",".join(prefix + tail)
-    head = (",".join(prefix) + ",") if prefix else ""
-    labels = "".join(f"[src{i}]" for i in range(len(valid)))
-    parts = [f"[0:v]{head}split={len(valid) + 1}{labels}[base]"]
-    last = "base"
-    for i, (x, y, w, h) in enumerate(valid):
-        parts.append(f"[src{i}]crop={w}:{h}:{x}:{y},boxblur={radius}:4:{radius}:4[blur{i}]")
-        out = f"o{i}"
-        parts.append(f"[{last}][blur{i}]overlay={x}:{y}[{out}]")
-        last = out
-    parts.append(f"[{last}]" + ",".join(tail))
-    return "complex", ";".join(parts)
+        parts.append("crop=" + crop)
+    parts.append(f"scale={out_w}:-2")
+    return ",".join(parts)
 
 
-def extract_png(video, t, dest, rot_filter, boxes, src_w, src_h, out_w, crop):
-    kind, vf = build_filter(rot_filter, boxes, out_w, src_w, src_h, crop)
+def extract_png(video, t, dest, rot_filter, out_w, crop):
     # -ss after -i so the frame is the one at t, not the previous keyframe.
     cmd = [
         "ffmpeg",
@@ -569,13 +502,238 @@ def extract_png(video, t, dest, rot_filter, boxes, src_w, src_h, out_w, crop):
         f"{t:.4f}",
         "-frames:v",
         "1",
+        "-vf",
+        build_filter(rot_filter, out_w, crop),
+        "-update",
+        "1",
+        str(dest),
     ]
-    if kind == "complex":
-        cmd += ["-filter_complex", vf]
-    else:
-        cmd += ["-vf", vf]
-    cmd += ["-update", "1", str(dest)]
     run(cmd, capture=True)
+
+
+def load_rgb(path):
+    width, height = image_size(path)
+    raw = subprocess.check_output(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(path),
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "pipe:1",
+        ]
+    )
+    return np.frombuffer(raw, dtype=np.uint8).reshape(height, width, 3).copy()
+
+
+def save_rgb(path, rgb):
+    height, width, _ = rgb.shape
+    header = f"P6\n{width} {height}\n255\n".encode("ascii")
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "image2pipe",
+            "-c:v",
+            "ppm",
+            "-i",
+            "pipe:0",
+            str(path),
+        ],
+        input=header + rgb.tobytes(),
+        check=True,
+    )
+
+
+def _plate_components(mask):
+    """Bounding boxes of True regions. mask is small (half the lower frame)."""
+    height, width = mask.shape
+    labels = np.zeros((height, width), dtype=np.int32)
+    parent = [0]
+
+    def find(node):
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    count = 0
+    for y in range(height):
+        row = mask[y]
+        lab = labels[y]
+        above = labels[y - 1] if y else None
+        for x in range(width):
+            if not row[x]:
+                continue
+            left = lab[x - 1] if x else 0
+            up = int(above[x]) if above is not None else 0
+            if left and up:
+                a, b = find(left), find(up)
+                if a != b:
+                    parent[max(a, b)] = min(a, b)
+                lab[x] = min(a, b)
+            elif left or up:
+                lab[x] = find(left or up)
+            else:
+                count += 1
+                parent.append(count)
+                lab[x] = count
+    boxes = {}
+    for y in range(height):
+        for x in range(width):
+            value = labels[y, x]
+            if not value:
+                continue
+            root = find(value)
+            box = boxes.get(root)
+            if box is None:
+                boxes[root] = [x, y, x, y]
+            else:
+                box[0] = min(box[0], x)
+                box[1] = min(box[1], y)
+                box[2] = max(box[2], x)
+                box[3] = max(box[3], y)
+    return list(boxes.values())
+
+
+def _character_blobs(rgb):
+    """Dark glyphs on a light background, in the lower part of the frame.
+
+    Each blob is (x, y, w, h). The country line and the grille are shorter or
+    sit on a dark field, so they drop out here.
+    """
+    height, width, _ = rgb.shape
+    gray = rgb.mean(axis=2)
+    y0 = int(height * 0.46)
+    dark = gray < 100
+    dark[:y0] = False
+    blobs = []
+    for x0, yy0, x1, y1 in _plate_components(dark[y0:]):
+        w = x1 - x0 + 1
+        h = y1 - yy0 + 1
+        # Short glyphs still count: a plate cut by the frame edge is only partly in view.
+        if not (6 <= w <= 70 and 26 <= h <= 110):
+            continue
+        if h / float(w) > 6.5 or w / float(h) > 2.4:
+            continue
+        cy = y0 + yy0
+        above = gray[max(0, cy - 8) : cy, x0 : x0 + w]
+        if above.size == 0 or float(np.median(above)) < 145:
+            continue
+        blobs.append((int(x0), int(cy), int(w), int(h)))
+    return blobs
+
+
+def _y_bands(blobs):
+    """Split blobs that sit on different rows. A grille mark must not break the plate."""
+    if not blobs:
+        return []
+    ordered = sorted(blobs, key=lambda blob: blob[1])
+    typical = float(np.median([blob[3] for blob in ordered]))
+    bands = [[ordered[0]]]
+    for blob in ordered[1:]:
+        if blob[1] - bands[-1][-1][1] > typical:
+            bands.append([blob])
+        else:
+            bands[-1].append(blob)
+    return bands
+
+
+def _best_glyph_line(blobs):
+    """The straight row of 5–8 big glyphs. None when this frame has no plate."""
+    best = None
+    seen = set()
+    for band in _y_bands(blobs):
+        for seed in band:
+            similar = [
+                blob
+                for blob in band
+                if seed[3] * 0.60 <= blob[3] <= seed[3] * 1.45
+            ]
+            similar.sort(key=lambda blob: blob[0])
+            if len(similar) < 4:
+                continue
+            key = (similar[0][0], len(similar), similar[-1][0])
+            if key in seen:
+                continue
+            seen.add(key)
+            count = len(similar)
+            for i in range(count):
+                for j in range(i + 3, min(count, i + 9)):
+                    group = similar[i : j + 1]
+                    heights = np.array([blob[3] for blob in group], dtype=np.float64)
+                    if heights.max() > heights.min() * 1.75:
+                        continue
+                    centers_x = np.array([blob[0] + blob[2] / 2.0 for blob in group])
+                    centers_y = np.array([blob[1] + blob[3] / 2.0 for blob in group])
+                    span = float(centers_x[-1] - centers_x[0])
+                    if span < 60 or span > 560:
+                        continue
+                    gaps = np.diff(centers_x)
+                    if float(gaps.max()) > float(np.median(gaps)) * 2.6:
+                        continue
+                    slope = np.polyfit(centers_x, centers_y, 1)
+                    error = float(np.max(np.abs(np.polyval(slope, centers_x) - centers_y)))
+                    if error > max(14.0, float(heights.min()) * 0.55):
+                        continue
+                    # The country name is a short row with the big characters under it.
+                    x0 = group[0][0]
+                    x1 = group[-1][0] + group[-1][2]
+                    y_base = max(blob[1] + blob[3] for blob in group)
+                    taller_below = False
+                    for blob in blobs:
+                        if blob[1] < y_base - 4:
+                            continue
+                        if blob[0] + blob[2] < x0 or blob[0] > x1:
+                            continue
+                        if blob[3] > float(np.median(heights)) * 1.6:
+                            taller_below = True
+                            break
+                    if taller_below:
+                        continue
+                    # Tall glyphs outrank the smaller country line above them.
+                    score = len(group) * float(np.median(heights)) - error
+                    if best is None or score > best[0]:
+                        best = (score, group)
+    return None if best is None else best[1]
+
+
+def mask_plate(rgb):
+    """Cover every glyph except the first and the last. Returns True if it did."""
+    glyphs = _best_glyph_line(_character_blobs(rgb))
+    if not glyphs:
+        return False
+    height, width, _ = rgb.shape
+    chips = []
+    for left, right in zip(glyphs, glyphs[1:]):
+        gap = rgb[left[1] + 3 : left[1] + left[3] - 3, left[0] + left[2] + 1 : right[0]]
+        if gap.size:
+            chips.append(gap.reshape(-1, 3))
+    if chips:
+        color = np.median(np.concatenate(chips), axis=0)
+    else:
+        color = np.array([220, 220, 220], dtype=np.float64)
+    for index in range(1, len(glyphs) - 1):
+        prev, cur, nxt = glyphs[index - 1], glyphs[index], glyphs[index + 1]
+        # The slot runs from the gap before this glyph to the gap after it,
+        # so a sliver of the character cannot survive between the boxes.
+        x0 = (prev[0] + prev[2] + cur[0]) // 2
+        x1 = (cur[0] + cur[2] + nxt[0]) // 2
+        y0 = cur[1] - 2
+        y1 = cur[1] + cur[3] + 3
+        x0, y0 = max(0, x0), max(0, y0)
+        x1, y1 = min(width, x1), min(height, y1)
+        if x1 > x0 and y1 > y0:
+            rgb[y0:y1, x0:x1] = color
+    return True
 
 
 def encode_webp(src, dest, quality, width=None):
@@ -677,9 +835,9 @@ def main(argv=None):
     )
     parser.add_argument("--quality", type=int, default=80, help="WebP quality 0-100 (default 80)")
     parser.add_argument(
-        "--blur-plates",
+        "--mask-plates",
         action="store_true",
-        help="Blur license plates using the built-in time/box list",
+        help="Cover the middle characters of each plate. Off by default.",
     )
     args = parser.parse_args(argv)
 
@@ -769,9 +927,14 @@ def main(argv=None):
         desk_h = mobile_h = None
         for i, idx in enumerate(indexes):
             t = float(times[idx])
-            boxes = boxes_for_time(t, rot_w, rot_h) if args.blur_plates else []
             crop = crop_box(rot_w, rot_h, float(shift_x[i]), float(shift_y[i]), margin)
-            extract_png(args.input, t, png, rot, boxes, rot_w, rot_h, desk_w, crop)
+            extract_png(args.input, t, png, rot, desk_w, crop)
+            masked = 0
+            if args.mask_plates:
+                rgb = load_rgb(png)
+                if mask_plate(rgb):
+                    save_rgb(png, rgb)
+                    masked = 1
             desk_path = desk_dir / f"{i:03d}.webp"
             encode_webp(png, desk_path, args.quality)
             if desk_h is None:
@@ -783,7 +946,7 @@ def main(argv=None):
                     _, mobile_h = image_size(mobile_path)
             else:
                 mobile_h = desk_h
-            print(f"  frame {i + 1:>3}/{args.frames}  t={t:6.3f}s  blur={len(boxes)}")
+            print(f"  frame {i + 1:>3}/{args.frames}  t={t:6.3f}s  mask={masked}")
 
     sizes = []
     for width, height, folder in (
@@ -811,7 +974,7 @@ def main(argv=None):
         "sampling": sampling,
         "sizes": sizes,
         "filePattern": "frames/{width}/{index:03d}.webp",
-        "blurPlates": bool(args.blur_plates),
+        "maskPlates": bool(args.mask_plates),
     }
     manifest_path = out / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
