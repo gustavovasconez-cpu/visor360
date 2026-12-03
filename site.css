@@ -1,82 +1,116 @@
+/* Sistema visual de Visor 360. La app (subir/subir.css) usa los mismos valores. */
+
+:root {
+  --ink: #1c1916;
+  --muted: #5e574f;
+  --bg: #f3efe8;
+  --paper: #fffcf8;
+  --line: #e4dcd2;
+  --green: #14663f;
+  --green-soft: #e5f2eb;
+  --warn-bg: #fff4d6;
+  --warn-ink: #5c4814;
+  --danger: #8d2b2b;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Segoe UI Mono", Menlo, Consolas, monospace;
+}
+
 * { box-sizing: border-box; }
+
+html { height: 100%; }
 
 body {
   margin: 0;
-  background: #f6f4f1;
-  color: #1c1916;
-  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
-  font-size: 1.05rem;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1.0625rem;
   line-height: 1.5;
+  border-top: 4px solid var(--green);
 }
 
-a { color: #1a6b45; }
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+a { color: var(--green); }
 
 .pagina {
   width: min(100%, 44rem);
   margin: 0 auto;
-  padding: 1.25rem 1.15rem 3rem;
+  padding: 1.15rem 1.2rem 3rem;
 }
 
 .marca {
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: clamp(2rem, 7vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.92;
   margin: 0;
 }
 
-h1 {
-  font-size: 2rem;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
-  margin: 0.7rem 0 0.6rem;
+.marca span { color: var(--green); }
+
+.inicio .marca {
+  font-size: clamp(2.85rem, 12vw, 4.35rem);
+  margin: 0.15rem 0 0.85rem;
 }
 
-h2 {
-  font-size: 1.35rem;
-  letter-spacing: -0.02em;
+h1, h2, h3 { font-weight: 750; letter-spacing: -0.03em; line-height: 1.15; }
+
+h2 { font-size: 1.4rem; margin: 0 0 0.7rem; }
+
+.titular {
+  font-size: clamp(1.4rem, 4.2vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
   margin: 0 0 0.7rem;
 }
 
-.lead { margin: 0 0 1.1rem; color: #3f3a34; font-size: 1.12rem; }
+.lead { margin: 0 0 1.15rem; color: var(--muted); font-size: 1.08rem; }
 
 .boton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 3.2rem;
-  padding: 0.7rem 1.2rem;
+  min-height: 3.15rem;
+  padding: 0.7rem 1.15rem;
   border-radius: 14px;
-  background: #1a6b45;
+  border: 1.5px solid var(--green);
+  background: var(--green);
   color: #fff;
-  font-weight: 700;
+  font-weight: 750;
   text-decoration: none;
 }
 
-.boton.claro {
+.boton.claro,
+.boton.secundario {
   background: transparent;
-  color: #1a6b45;
-  border: 1.5px solid #1a6b45;
-  margin-left: 0.4rem;
+  color: var(--green);
 }
 
-.acciones { display: flex; flex-wrap: wrap; gap: 0.55rem; margin: 0.2rem 0 1.6rem; }
+.acciones { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.2rem 0 1.7rem; }
 
-section { margin: 1.8rem 0; }
+section { margin: 1.9rem 0; }
 
 .demo {
-  background: #111;
-  border-radius: 16px;
+  background: #1c1916;
+  border-radius: 20px;
   padding: 0.6rem;
 }
 
 iframe {
   width: 100%;
-  max-width: 360px;
+  max-width: 320px;
   aspect-ratio: 9 / 16;
   border: 0;
   display: block;
   margin: 0 auto;
   background: #111;
-  border-radius: 12px;
+  border-radius: 14px;
 }
 
 .pasos {
@@ -84,47 +118,60 @@ iframe {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.7rem;
+  gap: 0.65rem;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 800px) {
   .pasos.tres { grid-template-columns: repeat(3, 1fr); }
 }
 
 .pasos li {
-  background: #fff;
-  border-radius: 14px;
-  padding: 0.9rem 0.95rem 1rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0.95rem 1rem 1.05rem;
 }
 
 .paso {
   display: block;
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.78rem;
+  font-weight: 750;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #1a6b45;
-  margin-bottom: 0.2rem;
+  color: var(--green);
+  margin-bottom: 0.25rem;
 }
 
-.pasos strong { font-size: 1.2rem; }
+.pasos strong { display: block; font-size: 1.12rem; margin-bottom: 0.2rem; }
+.pasos p { margin: 0; color: var(--muted); }
 
-.pendiente {
+.pendiente,
+.nota-caja {
   margin: 0;
-  padding: 0.8rem 0.9rem;
-  background: #fff;
+  padding: 0.85rem 0.95rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 12px;
 }
 
-.nota { color: #5c564e; font-size: 0.95rem; }
+.nota { color: var(--muted); font-size: 0.98rem; }
 
-footer {
-  margin-top: 2rem;
-  color: #6b645c;
-  font-size: 0.9rem;
+pre {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.85rem 0.95rem;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.45;
 }
 
-.guia-svg { width: 100%; height: auto; display: block; background: #fff; border-radius: 16px; }
+footer {
+  margin-top: 2.2rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
 
-.lista { margin: 0.4rem 0 0; padding-left: 1.2rem; }
-.lista li { margin: 0.35rem 0; }
+.lista { margin: 0.2rem 0 0; padding-left: 1.15rem; }
+.lista li { margin: 0.4rem 0; }

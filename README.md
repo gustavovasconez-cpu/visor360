@@ -13,8 +13,10 @@ python3 -m http.server 8765
 ```
 
 - Inicio: http://127.0.0.1:8765/
-- Guía para grabar: http://127.0.0.1:8765/guia-grabacion.html
-- Subir (modo demostración): http://127.0.0.1:8765/subir/
+- App (pestañas Grabar, Así lo ve el cliente, Guía): http://127.0.0.1:8765/subir/
+- Así lo ve el cliente: http://127.0.0.1:8765/subir/#cliente
+- Guía para grabar: http://127.0.0.1:8765/subir/#guia
+- La dirección vieja http://127.0.0.1:8765/guia-grabacion.html abre esa misma guía
 - Visor: http://127.0.0.1:8765/viewer/?car=fortuner&client=demo
 - Cliente apagado: http://127.0.0.1:8765/viewer/?car=fortuner&client=inactivo
 
@@ -22,7 +24,7 @@ En el visor: arrastra, o usa las flechas del teclado. Hay un botón de pantalla 
 
 ## 2. Grabar
 
-La guía corta está en `guia-grabacion.html`. Resumen:
+La guía está en la pestaña **Guía de grabación** (`subir/#guia`). `guia-grabacion.html` sigue abriendo esa pestaña. Resumen:
 
 1. Teléfono horizontal.
 2. Camina despacio un círculo completo y sigue un paso más al cerrar.
@@ -30,14 +32,14 @@ La guía corta está en `guia-grabacion.html`. Resumen:
 
 ## 3. Subir desde el celular
 
-`subir/` es una página para el concesionario. Se puede instalar (manifiesto + service worker). El cliente escribe la placa, ve los tres pasos y aprieta **Grabar video** (cámara) o **Elegir un video**.
+`subir/` es la aplicación del concesionario, en tres pestañas (abajo en el teléfono, arriba en el computador). Se puede instalar (manifiesto + service worker). En **Grabar** se ve cómo dar la vuelta, se escribe la placa y se aprieta **Grabar video** (cámara) o **Elegir un video**.
 
 La subida pasa por una sola función, `uploadVideo(file, meta)`, en `subir/config.js`.
 
 - `UPLOAD_URL` vacío: modo demostración. No se envía el archivo. La barra avanza y al final se muestra el ejemplo Fortuner, con el código listo para copiar.
 - Cuando exista el Worker de Cloudflare, pega su dirección en `UPLOAD_URL`. El archivo explica el JSON que el Worker tiene que responder (`uploadUrl` firmada de R2).
 
-El botón **Copiar código** copia el iframe con la dirección absoluta de GitHub Pages. **Compartir enlace** abre la hoja del sistema (WhatsApp en el teléfono) y, si no existe, copia el enlace.
+**Copiar código** copia el iframe con la dirección absoluta de GitHub Pages. **Enviar por WhatsApp** abre un mensaje con el enlace del visor. **Copiar enlace** copia solo esa dirección. **Código QR** muestra el mismo enlace para escanear y se puede descargar en PNG. El QR se dibuja en el teléfono; no usa un servicio externo. La pestaña **Así lo ve el cliente** muestra el ejemplo Fortuner y los mismos botones.
 
 ## 4. Preparar los cuadros
 

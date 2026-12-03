@@ -1,13 +1,14 @@
 // Caché mínima para poder abrir la página de subida sin señal.
 // No guarda videos. Si hay red, usa la red.
 
-var CACHE = "subir-v1";
+var CACHE = "subir-v2";
 var SHELL = [
   "./",
   "./index.html",
   "./subir.css",
   "./subir.js",
   "./config.js",
+  "./qrcode.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",

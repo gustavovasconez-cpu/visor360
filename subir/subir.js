@@ -1,8 +1,73 @@
 (function () {
+  var nombres = ["grabar", "cliente", "guia"];
+  var tabs = [
+    document.getElementById("tab-grabar"),
+    document.getElementById("tab-cliente"),
+    document.getElementById("tab-guia"),
+  ];
+  var panels = [
+    document.getElementById("panel-grabar"),
+    document.getElementById("panel-cliente"),
+    document.getElementById("panel-guia"),
+  ];
+  var tablist = document.querySelector(".tabbar");
+  var actual = tabDesdeHash();
+
+  function tabDesdeHash() {
+    var h = (location.hash || "").replace("#", "");
+    return nombres.indexOf(h) === -1 ? "grabar" : h;
+  }
+
+  function aplicar(nombre) {
+    actual = nombre;
+    document.documentElement.setAttribute("data-tab", nombre);
+    for (var i = 0; i < tabs.length; i++) {
+      var on = nombres[i] === nombre;
+      tabs[i].setAttribute("aria-selected", on ? "true" : "false");
+      tabs[i].tabIndex = on ? 0 : -1;
+      panels[i].tabIndex = on ? 0 : -1;
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function ir(nombre) {
+    if (nombre !== actual) aplicar(nombre);
+    if (location.hash !== "#" + nombre) location.hash = nombre;
+  }
+
+  aplicar(actual);
+
+  tablist.addEventListener("click", function (event) {
+    var button = event.target.closest("button[role=tab]");
+    if (!button) return;
+    ir(button.id.replace("tab-", ""));
+  });
+
+  tablist.addEventListener("keydown", function (event) {
+    var index = tabs.indexOf(document.activeElement);
+    if (index < 0) return;
+    var next = index;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % tabs.length;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    tabs[next].focus();
+    ir(nombres[next]);
+  });
+
+  window.addEventListener("hashchange", function () {
+    var nombre = tabDesdeHash();
+    if (nombre !== actual) aplicar(nombre);
+  });
+
+  iniciarDibujo();
+
   var placaEl = document.getElementById("placa");
   var placaError = document.getElementById("placa-error");
   var aviso = document.getElementById("aviso-demo");
-  var grabarBtn = document.getElementById("grabar");
+  var grabarBtn = document.getElementById("btn-grabar");
   var elegirBtn = document.getElementById("elegir");
   var grabarInput = document.getElementById("grabar-input");
   var elegirInput = document.getElementById("elegir-input");
@@ -19,22 +84,45 @@
   var nota = document.getElementById("resultado-nota");
   var visor = document.getElementById("visor");
   var copiarBtn = document.getElementById("copiar");
-  var compartirBtn = document.getElementById("compartir");
   var codigoEl = document.getElementById("codigo");
   var otroBtn = document.getElementById("otro");
+  var copiarDemoBtn = document.getElementById("copiar-demo");
+  var codigoDemoEl = document.getElementById("codigo-demo");
 
   var archivo = null;
   var objectUrl = "";
   var enlaceVisor = "";
   var codigoEmbed = "";
-  var copiarTimer = 0;
-  var compartirTimer = 0;
+  var qrUrl = "";
+  var qrOrigen = null;
+
+  var modal = document.getElementById("qr-modal");
+  var qrCanvas = document.getElementById("qr-canvas");
+  var qrUrlEl = document.getElementById("qr-url");
+  var qrDescargar = document.getElementById("qr-descargar");
+  var qrCerrar = document.getElementById("qr-cerrar");
 
   if (!UPLOAD_URL) aviso.hidden = false;
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
+
+  var demoUrl = absoluteViewer("fortuner", DEFAULT_CLIENT);
+  var demoCodigo = unaLinea(demoUrl);
+  codigoDemoEl.textContent = demoCodigo;
+  prepararCompartir(document.getElementById("share-demo"), function () {
+    return demoUrl;
+  });
+  prepararCompartir(resultado, function () {
+    return enlaceVisor;
+  });
+
+  copiarDemoBtn.addEventListener("click", function () {
+    copyText(demoCodigo).then(function () {
+      confirmar(copiarDemoBtn, "Copiado ✓", "Copiar código");
+    });
+  });
 
   grabarBtn.addEventListener("click", function () {
     grabarInput.click();
@@ -50,10 +138,26 @@
   });
 
   enviarBtn.addEventListener("click", enviar);
-  copiarBtn.addEventListener("click", copiarCodigo);
-  compartirBtn.addEventListener("click", compartirEnlace);
+  copiarBtn.addEventListener("click", function () {
+    copyText(codigoEmbed).then(function () {
+      confirmar(copiarBtn, "Copiado ✓", "Copiar código");
+    });
+  });
   otroBtn.addEventListener("click", function () {
     location.reload();
+  });
+
+  qrDescargar.addEventListener("click", function () {
+    var a = document.createElement("a");
+    a.href = qrCanvas.toDataURL("image/png");
+    a.download = "visor-360-qr.png";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  });
+  qrCerrar.addEventListener("click", cerrarQr);
+  modal.addEventListener("click", function (event) {
+    if (event.target === modal) cerrarQr();
   });
 
   function tomarArchivo(file) {
@@ -133,10 +237,11 @@
         placaEscrita +
         "). El código de abajo ya se puede pegar y abre ese ejemplo.";
     } else {
-      nota.textContent = "Copia el código y pégalo en la ficha del carro, o compártelo por WhatsApp.";
+      nota.textContent = "Copia el código y pégalo en la ficha del carro, o comparte el enlace.";
     }
     previo.hidden = true;
     resultado.hidden = false;
+    if (resultado._refrescar) resultado._refrescar();
     resultado.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -165,41 +270,79 @@
     );
   }
 
-  function copiarCodigo() {
-    copyText(codigoEmbed).then(function () {
-      confirmar(copiarBtn, "Copiado ✓", "Copiar código");
-    });
+  function mensajeWhatsApp(url) {
+    return "Mira este carro en 360°: " + url;
   }
 
-  function compartirEnlace() {
-    var data = {
-      title: "Vista 360",
-      text: "Mira este carro en 360°",
-      url: enlaceVisor,
-    };
-    if (navigator.share) {
-      navigator.share(data).catch(function (err) {
-        if (err && err.name === "AbortError") return;
-        copyText(enlaceVisor).then(function () {
-          confirmar(compartirBtn, "Enlace copiado ✓", "Compartir enlace");
-        });
-      });
-      return;
+  function prepararCompartir(root, getUrl) {
+    var wa = root.querySelector("[data-wa]");
+    var copyBtn = root.querySelector("[data-copy-link]");
+    var qrBtn = root.querySelector("[data-qr]");
+    function refrescar() {
+      var url = getUrl();
+      if (url) wa.href = "https://wa.me/?text=" + encodeURIComponent(mensajeWhatsApp(url));
     }
-    copyText(enlaceVisor).then(function () {
-      confirmar(compartirBtn, "Enlace copiado ✓", "Compartir enlace");
+    refrescar();
+    copyBtn.addEventListener("click", function () {
+      copyText(getUrl()).then(function () {
+        confirmar(copyBtn, "Copiado ✓", "Copiar enlace");
+      });
     });
+    qrBtn.addEventListener("click", function () {
+      abrirQr(getUrl(), qrBtn);
+    });
+    root._refrescar = refrescar;
+  }
+
+  function abrirQr(url, origen) {
+    qrUrl = url;
+    qrOrigen = origen;
+    dibujarQr(url);
+    qrUrlEl.textContent = url;
+    modal.hidden = false;
+    qrCerrar.focus();
+    document.addEventListener("keydown", teclaQr);
+  }
+
+  function cerrarQr() {
+    modal.hidden = true;
+    document.removeEventListener("keydown", teclaQr);
+    if (qrOrigen) qrOrigen.focus();
+  }
+
+  function teclaQr(event) {
+    if (event.key === "Escape") cerrarQr();
+  }
+
+  function dibujarQr(url) {
+    var qr = qrcode(0, "M");
+    qr.addData(url);
+    qr.make();
+    var n = qr.getModuleCount();
+    var quiet = 4;
+    var scale = 8;
+    var size = (n + quiet * 2) * scale;
+    qrCanvas.width = size;
+    qrCanvas.height = size;
+    var ctx = qrCanvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#1c1916";
+    for (var row = 0; row < n; row++) {
+      for (var col = 0; col < n; col++) {
+        if (qr.isDark(row, col)) {
+          ctx.fillRect((col + quiet) * scale, (row + quiet) * scale, scale, scale);
+        }
+      }
+    }
   }
 
   function confirmar(button, mensaje, original) {
     button.textContent = mensaje;
-    var timer = button === copiarBtn ? copiarTimer : compartirTimer;
-    clearTimeout(timer);
-    timer = setTimeout(function () {
+    clearTimeout(button._timer);
+    button._timer = setTimeout(function () {
       button.textContent = original;
     }, 2500);
-    if (button === copiarBtn) copiarTimer = timer;
-    else compartirTimer = timer;
   }
 
   function copyText(text) {
@@ -229,5 +372,48 @@
   function formatoPeso(bytes) {
     if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
     return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  function iniciarDibujo() {
+    var origen = document.querySelector("#panel-grabar .esquema");
+    var hueco = document.getElementById("guia-esquema");
+    if (origen && hueco) hueco.appendChild(origen.cloneNode(true));
+
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var svgs = document.querySelectorAll(".diagrama");
+    var items = [];
+    for (var i = 0; i < svgs.length; i++) {
+      var svg = svgs[i];
+      var cx = parseFloat(svg.getAttribute("data-cx"));
+      var cy = parseFloat(svg.getAttribute("data-cy"));
+      var radio = parseFloat(svg.getAttribute("data-r"));
+      var arco = svg.querySelector(".arco");
+      var orbita = svg.querySelector(".orbita");
+      var circ = 2 * Math.PI * radio;
+      arco.style.strokeDasharray = String(circ);
+      if (reduce) {
+        arco.style.strokeDashoffset = "0";
+        continue;
+      }
+      items.push({ orbita: orbita, arco: arco, cx: cx, cy: cy, circ: circ });
+    }
+    if (!items.length) return;
+    var dur = 8000;
+    var start = 0;
+    function frame(now) {
+      if (!start) start = now;
+      var t = ((now - start) % dur) / dur;
+      var deg = (t * 360).toFixed(3);
+      for (var j = 0; j < items.length; j++) {
+        var item = items[j];
+        item.orbita.setAttribute(
+          "transform",
+          "rotate(" + deg + " " + item.cx + " " + item.cy + ")"
+        );
+        item.arco.style.strokeDashoffset = String(item.circ * (1 - t));
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
   }
 })();
