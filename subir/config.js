@@ -10,7 +10,8 @@ var UPLOAD_URL = "";
 // funcione en la página del concesionario, no solo aquí.
 var SITE_BASE = "https://gustavovasconez-cpu.github.io/visor360";
 
-// Cliente del visor (clients.json). El modo demo siempre enseña "demo".
+// Cliente del enlace si la página no trae un ?client= activo.
+// La marca (nombre, logo, color) sale de clients.json.
 var DEFAULT_CLIENT = "demo";
 
 // Contrato del Worker, cuando UPLOAD_URL apunte a uno:
@@ -39,7 +40,7 @@ function demoUpload(file, meta) {
         ok: true,
         demo: true,
         carId: "fortuner",
-        clientId: "demo",
+        clientId: meta.clientId || DEFAULT_CLIENT,
       });
     }
     requestAnimationFrame(tick);

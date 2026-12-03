@@ -13,18 +13,19 @@ python3 -m http.server 8765
 ```
 
 - Inicio: http://127.0.0.1:8765/
-- App (pestañas Grabar, Así lo ve el cliente, Guía): http://127.0.0.1:8765/subir/
-- Así lo ve el cliente: http://127.0.0.1:8765/subir/#cliente
-- Guía para grabar: http://127.0.0.1:8765/subir/#guia
-- La dirección vieja http://127.0.0.1:8765/guia-grabacion.html abre esa misma guía
+- App: http://127.0.0.1:8765/subir/
+- Con la marca de ejemplo: http://127.0.0.1:8765/subir/?client=demo
+- Pasos: `#a` antes de grabar, `#b` grabar y subir, `#c` así lo ve el cliente, `#d` compartir
+- Las direcciones viejas `#grabar`, `#cliente` y `#guia` abren el paso que les toca (B, C y A)
+- http://127.0.0.1:8765/guia-grabacion.html abre el paso A
 - Visor: http://127.0.0.1:8765/viewer/?car=fortuner&client=demo
-- Cliente apagado: http://127.0.0.1:8765/viewer/?car=fortuner&client=inactivo
+- Cliente apagado, en el visor y en la app: http://127.0.0.1:8765/viewer/?car=fortuner&client=inactivo y http://127.0.0.1:8765/subir/?client=inactivo
 
 En el visor: arrastra, o usa las flechas del teclado. Hay un botón de pantalla completa. Gira solo, despacio, hasta el primer toque. Para dejarlo quieto desde el inicio, agrega `&auto=0`.
 
 ## 2. Grabar
 
-La guía está en la pestaña **Guía de grabación** (`subir/#guia`). `guia-grabacion.html` sigue abriendo esa pestaña. Resumen:
+La guía está en el paso **A · Antes de grabar** (`subir/#a`). `guia-grabacion.html` abre ese paso. Resumen:
 
 1. Teléfono horizontal.
 2. Camina despacio un círculo completo y sigue un paso más al cerrar.
@@ -32,14 +33,23 @@ La guía está en la pestaña **Guía de grabación** (`subir/#guia`). `guia-gra
 
 ## 3. Subir desde el celular
 
-`subir/` es la aplicación del concesionario, en tres pestañas (abajo en el teléfono, arriba en el computador). Se puede instalar (manifiesto + service worker). En **Grabar** se ve cómo dar la vuelta, se escribe la placa y se aprieta **Grabar video** (cámara) o **Elegir un video**.
+`subir/` es la aplicación del concesionario. Una sola fila de pasos, la misma en el teléfono y en el computador:
+
+- **A · Antes de grabar.** El dibujo de la vuelta y una lista corta.
+- **B · Grabar y subir.** La placa, grabar o elegir el video, y la barra de progreso.
+- **C · Así lo ve el cliente.** El visor, como en el teléfono del comprador.
+- **D · Compartir.** Copiar código, WhatsApp, copiar enlace y QR.
+
+Al final de A, B y C hay un botón **Siguiente**. Se puede instalar (manifiesto + service worker).
 
 La subida pasa por una sola función, `uploadVideo(file, meta)`, en `subir/config.js`.
 
-- `UPLOAD_URL` vacío: modo demostración. No se envía el archivo. La barra avanza y al final se muestra el ejemplo Fortuner, con el código listo para copiar.
+- `UPLOAD_URL` vacío: modo demostración. No se envía el archivo. La barra avanza y el paso C muestra el ejemplo Fortuner. El código del paso D abre ese ejemplo.
 - Cuando exista el Worker de Cloudflare, pega su dirección en `UPLOAD_URL`. El archivo explica el JSON que el Worker tiene que responder (`uploadUrl` firmada de R2).
 
-**Copiar código** copia el iframe con la dirección absoluta de GitHub Pages. **Enviar por WhatsApp** abre un mensaje con el enlace del visor. **Copiar enlace** copia solo esa dirección. **Código QR** muestra el mismo enlace para escanear y se puede descargar en PNG. El QR se dibuja en el teléfono; no usa un servicio externo. La pestaña **Así lo ve el cliente** muestra el ejemplo Fortuner y los mismos botones.
+El enlace y el iframe incluyen `client`. Sin `?client=` en la app, usan el cliente `demo`. Con `?client=taller`, usan `taller`.
+
+**Copiar código** copia el iframe con la dirección absoluta de GitHub Pages. **Enviar por WhatsApp** abre un mensaje con el enlace del visor. **Copiar enlace** copia solo esa dirección. **Código QR** muestra el mismo enlace para escanear y se puede descargar en PNG. El QR se dibuja en el teléfono; no usa un servicio externo.
 
 ## 4. Preparar los cuadros
 
@@ -68,9 +78,32 @@ El Fortuner publicado se generó con `--mask-plates`. En el frente y atrás se l
 
 El resultado queda en `cars/<id>/`: `manifest.json` y `frames/<ancho>/000.webp` …
 
-## 5. Apagar un cliente
+## 5. Clientes
 
-En `clients.json`, `"active": false`. El visor pide ese archivo sin caché. Si el cliente no existe o está apagado, dice “Vista 360 no disponible” y no carga las fotos.
+`clients.json` en la raíz es la lista única. La app (`subir/?client=ID`) y el visor (`viewer/?car=…&client=ID`) leen ese archivo, sin caché.
+
+Cada cliente puede llevar nombre, logo y color:
+
+```json
+"taller-norte": {
+  "active": true,
+  "name": "Taller Norte",
+  "logo": "assets/clientes/taller-norte.svg",
+  "accent": "#0b6e4f"
+}
+```
+
+Para agregar uno:
+
+1. Pon el logo en `assets/clientes/<id>.svg` o `.png`. Tiene que ser un archivo tuyo, no el logo de otra marca.
+2. Agrega la entrada en `clients.json`, junto a `"active"`.
+3. Abre `subir/?client=<id>`.
+
+`accent` es un color hex, como `#0b6e4f`. Pinta los botones y los pasos. El encabezado muestra el logo, el nombre y un crédito chico «con Visor 360». El visor muestra el logo en una esquina. `demo` es el ejemplo: el dibujo está en `assets/clientes/demo.svg`.
+
+Si no hay `?client=`, o ese id no está en el archivo, la app muestra la marca Visor 360. El enlace que se copia igual lleva `client` (el de `DEFAULT_CLIENT` en `subir/config.js`, hoy `demo`).
+
+`"active": false` apaga ese cliente. El visor y la app dicen «Vista 360 no disponible» y no cargan las fotos. `inactivo` es el ejemplo. Si el cliente no existe, el visor también dice que no está disponible.
 
 ## 6. Publicar en GitHub Pages
 
@@ -80,6 +113,7 @@ Direcciones cuando esté activo:
 
 - https://gustavovasconez-cpu.github.io/visor360/
 - https://gustavovasconez-cpu.github.io/visor360/subir/
+- https://gustavovasconez-cpu.github.io/visor360/subir/?client=demo
 - https://gustavovasconez-cpu.github.io/visor360/viewer/?car=fortuner&client=demo
 
 Pages puede tardar unos minutos en mostrar un cambio de `clients.json`.
