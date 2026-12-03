@@ -103,6 +103,17 @@
       </label>
       <p id="placa-error" class="error" hidden>Escribe la placa o el código del carro.</p>
 
+      <label class="campo" for="precio">
+        <span>Precio (opcional)</span>
+        <input id="precio" type="text" inputmode="decimal" autocomplete="off" maxlength="40" placeholder="Ejemplo: 28500 o A consultar">
+      </label>
+      <label class="campo" for="subasta">
+        <span>Subasta (opcional)</span>
+        <input id="subasta" type="text" list="subastas-lista" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="48" placeholder="Elige una o escribe el código">
+        <datalist id="subastas-lista"></datalist>
+      </label>
+      <p id="subasta-error" class="error" hidden>Usa letras y números. Ejemplo: demo-subasta.</p>
+
       <input id="grabar-input" class="archivo" type="file" accept="video/*" capture="environment">
       <input id="elegir-input" class="archivo" type="file" accept="video/*">
       <div class="pila">
@@ -133,6 +144,17 @@
           <button type="button" class="boton secundario" data-copy-link>Copiar enlace</button>
           <button type="button" class="boton secundario" data-qr>Código QR</button>
           <button id="otro" class="boton secundario" type="button">Subir otro carro</button>
+        </div>
+        <div id="bloque-galeria" class="bloque-galeria" hidden>
+          <h2>Galería de la subasta</h2>
+          <p id="galeria-nota" class="lead"></p>
+          <pre id="codigo-galeria" class="codigo"></pre>
+          <div class="pila" id="share-galeria">
+            <button id="copiar-galeria" class="boton" type="button">Copiar código</button>
+            <a class="boton secundario" data-wa href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
+            <button type="button" class="boton secundario" data-copy-link>Copiar enlace</button>
+            <button type="button" class="boton secundario" data-qr>Código QR</button>
+          </div>
         </div>
       </section>
     </section>
@@ -202,7 +224,7 @@
   <div id="qr-modal" class="qr-modal" hidden>
     <div class="qr-caja" role="dialog" aria-modal="true" aria-labelledby="qr-titulo">
       <h2 id="qr-titulo">Código QR</h2>
-      <p class="lead">Al escanearlo se abre el visor.</p>
+      <p id="qr-texto" class="lead">Al escanearlo se abre el visor.</p>
       <canvas id="qr-canvas" role="img" aria-label="Código QR del enlace del visor"></canvas>
       <p id="qr-url" class="qr-url"></p>
       <div class="pila">

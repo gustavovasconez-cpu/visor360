@@ -1,0 +1,15 @@
+{
+  "client": "demo",
+  "title": "Subasta de marzo — ejemplo",
+  "date": "2026-03-07",
+  "cierre": "2026-03-21",
+  "cars": [
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2019 — ejemplo",
+      "placa": "PBA-1001",
+      "precio": 22000,
+      "note": "Ejemplo"
+    }
+  ]
+}

@@ -19,6 +19,9 @@ python3 -m http.server 8765
 - La dirección vieja http://127.0.0.1:8765/guia-grabacion.html abre esa misma guía
 - Visor: http://127.0.0.1:8765/viewer/?car=fortuner&client=demo
 - Cliente apagado: http://127.0.0.1:8765/viewer/?car=fortuner&client=inactivo
+- Galería de la subasta de ejemplo: http://127.0.0.1:8765/galeria/?subasta=demo-subasta
+- Subasta ya cerrada: http://127.0.0.1:8765/galeria/?subasta=demo-cerrada
+- Subasta de un cliente apagado: http://127.0.0.1:8765/galeria/?subasta=demo-inactiva
 
 En el visor: arrastra, o usa las flechas del teclado. Hay un botón de pantalla completa. Gira solo, despacio, hasta el primer toque. Para dejarlo quieto desde el inicio, agrega `&auto=0`.
 
@@ -39,7 +42,9 @@ La subida pasa por una sola función, `uploadVideo(file, meta)`, en `subir/confi
 - `UPLOAD_URL` vacío: modo demostración. No se envía el archivo. La barra avanza y al final se muestra el ejemplo Fortuner, con el código listo para copiar.
 - Cuando exista el Worker de Cloudflare, pega su dirección en `UPLOAD_URL`. El archivo explica el JSON que el Worker tiene que responder (`uploadUrl` firmada de R2).
 
-**Copiar código** copia el iframe con la dirección absoluta de GitHub Pages. **Enviar por WhatsApp** abre un mensaje con el enlace del visor. **Copiar enlace** copia solo esa dirección. **Código QR** muestra el mismo enlace para escanear y se puede descargar en PNG. El QR se dibuja en el teléfono; no usa un servicio externo. La pestaña **Así lo ve el cliente** muestra el ejemplo Fortuner y los mismos botones.
+En el mismo formulario, **Precio** y **Subasta** son opcionales. El precio puede ser un número (`28500`) o un texto (`A consultar`). La subasta se elige de la lista (`subastas/index.json`) o se escribe un código nuevo (`abril-2026`). Esos datos viajan en `uploadVideo(file, meta)` como `precio`, `subasta` y `placa`. En modo demostración no se guarda un JSON: el resultado solo los muestra. El archivo de la galería se crea a mano, como se explica más abajo.
+
+**Copiar código** copia el iframe con la dirección absoluta de GitHub Pages. **Enviar por WhatsApp** abre un mensaje con el enlace del visor. **Copiar enlace** copia solo esa dirección. **Código QR** muestra el mismo enlace para escanear y se puede descargar en PNG. El QR se dibuja en el teléfono; no usa un servicio externo. Si escribiste una subasta, debajo aparecen los mismos cuatro botones para la galería entera (un iframe, el enlace, WhatsApp y el QR). La pestaña **Así lo ve el cliente** muestra el ejemplo Fortuner y los botones de un solo carro.
 
 ## 4. Preparar los cuadros
 
@@ -68,11 +73,64 @@ El Fortuner publicado se generó con `--mask-plates`. En el frente y atrás se l
 
 El resultado queda en `cars/<id>/`: `manifest.json` y `frames/<ancho>/000.webp` …
 
-## 5. Apagar un cliente
+## 5. Galería de una subasta
 
-En `clients.json`, `"active": false`. El visor pide ese archivo sin caché. Si el cliente no existe o está apagado, dice “Vista 360 no disponible” y no carga las fotos.
+Una subasta es un JSON en `subastas/<id>.json`. El id va en la dirección: `galeria/?subasta=<id>`.
 
-## 6. Publicar en GitHub Pages
+```json
+{
+  "client": "demo",
+  "title": "Subasta de diciembre",
+  "date": "2026-12-06",
+  "cierre": "2026-12-20",
+  "cars": [
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2022",
+      "placa": "PBX-1234",
+      "precio": 32500,
+      "note": "Ejemplo"
+    }
+  ]
+}
+```
+
+- `client` es la clave de `clients.json`. De ahí salen el nombre, el logo y el color (`accent`, un `#` hex).
+- `date` es el día de la subasta, `AAAA-MM-DD`. Se muestra en la cabecera.
+- `cierre` es el último día. Pasada esa fecha la galería no enseña los carros: dice “Esta subasta ya terminó”. Sin `cierre`, la galería sigue abierta.
+- `cars` es la lista. `car` es la carpeta en `cars/`. `placa` es el texto de la placa. `precio` es un número o un texto, y puede faltar. `note` es una etiqueta corta, opcional.
+- La ficha de cada carro usa el primer cuadro (`frames/640/000.webp`) y lo carga cuando hace falta (`loading="lazy"`). Tocar una ficha abre el visor de ese carro. Solo hay un visor a la vez; Volver (o atrás del teléfono) lo cierra y suelta las fotos.
+- Si el cliente no existe o está apagado, el mismo texto que el visor: “Vista 360 no disponible”. No se cargan fotos.
+- Si el id no existe, “No encontramos esta subasta”.
+
+Agrega una línea a `subastas/index.json`. La galería mira ese índice antes de pedir el archivo: si el id no está, dice que no encontró la subasta y no pide un archivo que no existe. Con la línea, el código también sale en el campo Subasta de la app. `"picker": false` lo deja fuera de esa lista (útil para un ejemplo ya cerrado).
+
+```json
+{ "id": "abril-2026", "title": "Subasta de abril", "client": "demo" }
+```
+
+`demo-subasta` repite el Fortuner 40 veces, con placas y precios distintos, y cada ficha lleva la etiqueta Ejemplo. Sirve para ver la grilla. `demo-cerrada` ya pasó su cierre. `demo-inactiva` apunta al cliente `inactivo`. Esas dos están en el índice con `"picker": false`.
+
+Una línea para pegar la galería completa en otra página (el iframe de un solo carro no cambia):
+
+```html
+<iframe src="https://gustavovasconez-cpu.github.io/visor360/galeria/?subasta=demo-subasta" title="Galería de la subasta" style="width:100%;min-height:70vh;border:0" allowfullscreen></iframe>
+```
+
+Cuando la subasta ya no importa, bórrala. No hace falta dejar el JSON:
+
+1. Quita su línea de `subastas/index.json` (la galería deja de pedirla).
+2. Borra `subastas/<id>.json`.
+
+Los cuadros en `cars/<id>/` se quedan si ese carro sigue en una ficha suelta. Si no, borra también esa carpeta. Sin la línea del índice, la galería dice que no encontró la subasta.
+
+## 6. Apagar un cliente
+
+En `clients.json`, `"active": false`. El visor y la galería piden ese archivo sin caché. Si el cliente no existe o está apagado, dicen “Vista 360 no disponible” y no cargan las fotos.
+
+Cada cliente puede tener `name`, `logo` (ruta desde la raíz del sitio, por ejemplo `clients/demo.svg`) y `accent` (`#14663f`). La galería los usa. El visor solo mira `active`.
+
+## 7. Publicar en GitHub Pages
 
 Settings → Pages → Deploy from a branch → rama `main`, carpeta `/ (root)`. El archivo `.nojekyll` ya está, para que Pages no ignore las carpetas que empiezan con guion bajo.
 
@@ -81,5 +139,8 @@ Direcciones cuando esté activo:
 - https://gustavovasconez-cpu.github.io/visor360/
 - https://gustavovasconez-cpu.github.io/visor360/subir/
 - https://gustavovasconez-cpu.github.io/visor360/viewer/?car=fortuner&client=demo
+- https://gustavovasconez-cpu.github.io/visor360/galeria/?subasta=demo-subasta
 
-Pages puede tardar unos minutos en mostrar un cambio de `clients.json`.
+Pages puede tardar unos minutos en mostrar un cambio de `clients.json` o de una subasta.
+
+El visor puede avisar una vista más adelante. En `viewer/config.js`, `STATS_URL` está vacío y no se envía nada. Si algún día apunta a una dirección, el visor manda `abrir` al mostrar el carro y `girar` en el primer gesto, con `navigator.sendBeacon` y `{ event, client, car }`. No hay servidor en este proyecto.

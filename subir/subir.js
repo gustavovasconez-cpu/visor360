@@ -66,6 +66,9 @@
 
   var placaEl = document.getElementById("placa");
   var placaError = document.getElementById("placa-error");
+  var precioEl = document.getElementById("precio");
+  var subastaEl = document.getElementById("subasta");
+  var subastaError = document.getElementById("subasta-error");
   var aviso = document.getElementById("aviso-demo");
   var grabarBtn = document.getElementById("btn-grabar");
   var elegirBtn = document.getElementById("elegir");
@@ -88,11 +91,18 @@
   var otroBtn = document.getElementById("otro");
   var copiarDemoBtn = document.getElementById("copiar-demo");
   var codigoDemoEl = document.getElementById("codigo-demo");
+  var bloqueGaleria = document.getElementById("bloque-galeria");
+  var galeriaNota = document.getElementById("galeria-nota");
+  var codigoGaleriaEl = document.getElementById("codigo-galeria");
+  var copiarGaleriaBtn = document.getElementById("copiar-galeria");
+  var qrTexto = document.getElementById("qr-texto");
 
   var archivo = null;
   var objectUrl = "";
   var enlaceVisor = "";
   var codigoEmbed = "";
+  var enlaceGaleria = "";
+  var codigoGaleria = "";
   var qrUrl = "";
   var qrOrigen = null;
 
@@ -104,6 +114,25 @@
 
   if (!UPLOAD_URL) aviso.hidden = false;
 
+  fetch("../subastas/index.json")
+    .then(function (res) {
+      if (!res.ok) return null;
+      return res.json();
+    })
+    .then(function (lista) {
+      if (!Array.isArray(lista)) return;
+      var datalist = document.getElementById("subastas-lista");
+      for (var i = 0; i < lista.length; i++) {
+        var item = lista[i];
+        if (!item || !item.id || item.picker === false) continue;
+        var opt = document.createElement("option");
+        opt.value = item.id;
+        if (item.title) opt.label = item.title;
+        datalist.appendChild(opt);
+      }
+    })
+    .catch(function () {});
+
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
@@ -113,10 +142,13 @@
   codigoDemoEl.textContent = demoCodigo;
   prepararCompartir(document.getElementById("share-demo"), function () {
     return demoUrl;
-  });
+  }, mensajeWhatsApp);
   prepararCompartir(resultado, function () {
     return enlaceVisor;
-  });
+  }, mensajeWhatsApp);
+  prepararCompartir(document.getElementById("share-galeria"), function () {
+    return enlaceGaleria;
+  }, mensajeGaleria);
 
   copiarDemoBtn.addEventListener("click", function () {
     copyText(demoCodigo).then(function () {
@@ -141,6 +173,11 @@
   copiarBtn.addEventListener("click", function () {
     copyText(codigoEmbed).then(function () {
       confirmar(copiarBtn, "Copiado ✓", "Copiar código");
+    });
+  });
+  copiarGaleriaBtn.addEventListener("click", function () {
+    copyText(codigoGaleria).then(function () {
+      confirmar(copiarGaleriaBtn, "Copiado ✓", "Copiar código");
     });
   });
   otroBtn.addEventListener("click", function () {
@@ -193,6 +230,9 @@
   function enviar() {
     var carId = placaLista();
     if (!carId || !archivo) return;
+    var subasta = subastaLista();
+    if (subasta === null) return;
+    var precio = (precioEl.value || "").trim();
     enviarBtn.disabled = true;
     grabarBtn.disabled = true;
     elegirBtn.disabled = true;
@@ -204,6 +244,9 @@
     uploadVideo(archivo, {
       carId: carId,
       clientId: DEFAULT_CLIENT,
+      placa: carId,
+      precio: precio,
+      subasta: subasta,
       onProgress: function (fraction) {
         var pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
         barra.style.width = pct + "%";
@@ -211,7 +254,7 @@
       },
     })
       .then(function (result) {
-        mostrarResultado(result, carId);
+        mostrarResultado(result, carId, precio, subasta);
       })
       .catch(function (err) {
         enviarBtn.disabled = false;
@@ -224,25 +267,70 @@
       });
   }
 
-  function mostrarResultado(result, placaEscrita) {
+  function mostrarResultado(result, placaEscrita, precio, subasta) {
     var carId = result.carId;
     var clientId = result.clientId || DEFAULT_CLIENT;
     enlaceVisor = absoluteViewer(carId, clientId);
     codigoEmbed = unaLinea(enlaceVisor);
     codigoEl.textContent = codigoEmbed;
     visor.src = previewViewer(carId, clientId);
+    var extra = [];
+    if (precio) extra.push("Precio: " + precio);
+    if (subasta) extra.push("Subasta: " + subasta);
+    var detalle = extra.length ? " " + extra.join(". ") + "." : "";
     if (result.demo) {
       nota.textContent =
         "Demostración con el carro de ejemplo (anotaste " +
         placaEscrita +
-        "). El código de abajo ya se puede pegar y abre ese ejemplo.";
+        ")." +
+        detalle +
+        " El código de abajo ya se puede pegar y abre ese ejemplo.";
     } else {
-      nota.textContent = "Copia el código y pégalo en la ficha del carro, o comparte el enlace.";
+      nota.textContent =
+        "Copia el código y pégalo en la ficha del carro, o comparte el enlace." + detalle;
+    }
+    if (subasta) {
+      enlaceGaleria = absoluteGallery(subasta);
+      codigoGaleria = unaLineaGaleria(enlaceGaleria);
+      codigoGaleriaEl.textContent = codigoGaleria;
+      galeriaNota.textContent = "Un código para todos los carros de " + subasta + ".";
+      bloqueGaleria.hidden = false;
+      if (document.getElementById("share-galeria")._refrescar) {
+        document.getElementById("share-galeria")._refrescar();
+      }
+    } else {
+      enlaceGaleria = "";
+      codigoGaleria = "";
+      bloqueGaleria.hidden = true;
     }
     previo.hidden = true;
     resultado.hidden = false;
     if (resultado._refrescar) resultado._refrescar();
     resultado.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function subastaLista() {
+    var id = slugSubasta(subastaEl.value);
+    if ((subastaEl.value || "").trim() && !id) {
+      subastaError.hidden = false;
+      subastaEl.focus();
+      return null;
+    }
+    subastaError.hidden = true;
+    return id;
+  }
+
+  function slugSubasta(raw) {
+    var text = (raw || "").trim().toLowerCase();
+    if (!text) return "";
+    try {
+      text = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    } catch (ignore) {}
+    return text.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  }
+
+  function absoluteGallery(id) {
+    return SITE_BASE + "/galeria/?subasta=" + encodeURIComponent(id);
   }
 
   function absoluteViewer(carId, clientId) {
@@ -270,33 +358,53 @@
     );
   }
 
+  function unaLineaGaleria(url) {
+    return (
+      '<iframe src="' +
+      url +
+      '" title="Galería de la subasta" style="width:100%;min-height:70vh;border:0" allowfullscreen></iframe>'
+    );
+  }
+
   function mensajeWhatsApp(url) {
     return "Mira este carro en 360°: " + url;
   }
 
-  function prepararCompartir(root, getUrl) {
+  function mensajeGaleria(url) {
+    return "Mira los carros de la subasta: " + url;
+  }
+
+  function prepararCompartir(root, getUrl, mensaje) {
+    if (!mensaje) mensaje = mensajeWhatsApp;
     var wa = root.querySelector("[data-wa]");
     var copyBtn = root.querySelector("[data-copy-link]");
     var qrBtn = root.querySelector("[data-qr]");
     function refrescar() {
       var url = getUrl();
-      if (url) wa.href = "https://wa.me/?text=" + encodeURIComponent(mensajeWhatsApp(url));
+      if (url) wa.href = "https://wa.me/?text=" + encodeURIComponent(mensaje(url));
     }
     refrescar();
     copyBtn.addEventListener("click", function () {
-      copyText(getUrl()).then(function () {
+      var url = getUrl();
+      if (!url) return;
+      copyText(url).then(function () {
         confirmar(copyBtn, "Copiado ✓", "Copiar enlace");
       });
     });
     qrBtn.addEventListener("click", function () {
-      abrirQr(getUrl(), qrBtn);
+      var url = getUrl();
+      if (!url) return;
+      abrirQr(url, qrBtn, mensaje === mensajeGaleria
+        ? "Al escanearlo se abre la galería."
+        : "Al escanearlo se abre el visor.");
     });
     root._refrescar = refrescar;
   }
 
-  function abrirQr(url, origen) {
+  function abrirQr(url, origen, texto) {
     qrUrl = url;
     qrOrigen = origen;
+    if (texto) qrTexto.textContent = texto;
     dibujarQr(url);
     qrUrlEl.textContent = url;
     modal.hidden = false;

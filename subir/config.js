@@ -14,10 +14,12 @@ var SITE_BASE = "https://gustavovasconez-cpu.github.io/visor360";
 var DEFAULT_CLIENT = "demo";
 
 // Contrato del Worker, cuando UPLOAD_URL apunte a uno:
-//   POST JSON { carId, clientId, name, size, type }
+//   POST JSON { carId, clientId, name, size, type, placa?, precio?, subasta? }
 //   responde JSON { uploadUrl, carId?, clientId? }
 //   después esta función hace PUT del video a uploadUrl.
 // uploadUrl es la URL firmada de R2, de un solo uso.
+// precio y subasta son opcionales. La galería (subastas/<id>.json) se arma
+// a mano; esta función solo reenvía lo que escribió el concesionario.
 
 function uploadVideo(file, meta) {
   if (!UPLOAD_URL) return demoUpload(file, meta);
@@ -50,13 +52,7 @@ function remoteUpload(file, meta) {
   return fetch(UPLOAD_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      carId: meta.carId,
-      clientId: meta.clientId || DEFAULT_CLIENT,
-      name: file.name,
-      size: file.size,
-      type: file.type || "video/mp4",
-    }),
+    body: JSON.stringify(cuerpoSubida(file, meta)),
   })
     .then(function (res) {
       if (!res.ok) throw new Error("No se pudo preparar la subida (" + res.status + ")");
@@ -73,6 +69,20 @@ function remoteUpload(file, meta) {
         };
       });
     });
+}
+
+function cuerpoSubida(file, meta) {
+  var body = {
+    carId: meta.carId,
+    clientId: meta.clientId || DEFAULT_CLIENT,
+    name: file.name,
+    size: file.size,
+    type: file.type || "video/mp4",
+  };
+  if (meta.placa) body.placa = meta.placa;
+  if (meta.precio) body.precio = meta.precio;
+  if (meta.subasta) body.subasta = meta.subasta;
+  return body;
 }
 
 function putFile(url, file, onProgress) {

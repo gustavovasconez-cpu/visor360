@@ -1,0 +1,288 @@
+{
+  "client": "demo",
+  "title": "Subasta de ejemplo",
+  "date": "2026-12-06",
+  "cierre": "2026-12-20",
+  "cars": [
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2016",
+      "placa": "PBA-1001",
+      "note": "Ejemplo",
+      "precio": 17980
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2017 SR",
+      "placa": "PBB-1002",
+      "note": "Ejemplo",
+      "precio": "A consultar"
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2018 SRV",
+      "placa": "PBC-1003",
+      "note": "Ejemplo",
+      "precio": 18940
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2019",
+      "placa": "PBD-1004",
+      "note": "Ejemplo",
+      "precio": 19420
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2020 4x4",
+      "placa": "PBE-1005",
+      "note": "Ejemplo",
+      "precio": 19900
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2021",
+      "placa": "PBF-1006",
+      "note": "Ejemplo",
+      "precio": 20380
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2022 SRV",
+      "placa": "PBG-1007",
+      "note": "Ejemplo",
+      "precio": "A consultar"
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2023 Diamond",
+      "placa": "PBH-1008",
+      "note": "Ejemplo",
+      "precio": 21340
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2024",
+      "placa": "PBI-1009",
+      "note": "Ejemplo",
+      "precio": 21820
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2025",
+      "placa": "PBJ-1010",
+      "note": "Ejemplo",
+      "precio": 22300
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2016",
+      "placa": "PBK-1011",
+      "note": "Ejemplo",
+      "precio": 22780
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2017 SR",
+      "placa": "PBL-1012",
+      "note": "Ejemplo",
+      "precio": 23260
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2018 SRV",
+      "placa": "PBM-1013",
+      "note": "Ejemplo",
+      "precio": 23740
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2019",
+      "placa": "PBN-1014",
+      "note": "Ejemplo",
+      "precio": "A consultar"
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2020 4x4",
+      "placa": "PBO-1015",
+      "note": "Ejemplo",
+      "precio": 24700
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2021",
+      "placa": "PBP-1016",
+      "note": "Ejemplo",
+      "precio": 25180
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2022 SRV",
+      "placa": "PBQ-1017",
+      "note": "Ejemplo",
+      "precio": 25660
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2023 Diamond",
+      "placa": "PBR-1018",
+      "note": "Ejemplo",
+      "precio": 26140
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2024",
+      "placa": "PBS-1019",
+      "note": "Ejemplo",
+      "precio": 26620
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2025",
+      "placa": "PBT-1020",
+      "note": "Ejemplo",
+      "precio": 27100
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2016",
+      "placa": "PBU-1021",
+      "note": "Ejemplo",
+      "precio": "A consultar"
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2017 SR",
+      "placa": "PBV-1022",
+      "note": "Ejemplo",
+      "precio": 28060
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2018 SRV",
+      "placa": "PBW-1023",
+      "note": "Ejemplo",
+      "precio": 28540
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2019",
+      "placa": "PBX-1024",
+      "note": "Ejemplo",
+      "precio": 29020
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2020 4x4",
+      "placa": "PBY-1025",
+      "note": "Ejemplo",
+      "precio": 29500
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2021",
+      "placa": "PBZ-1026",
+      "note": "Ejemplo",
+      "precio": 29980
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2022 SRV",
+      "placa": "PBA-1027",
+      "note": "Ejemplo",
+      "precio": 30460
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2023 Diamond",
+      "placa": "PBB-1028",
+      "note": "Ejemplo",
+      "precio": "A consultar"
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2024",
+      "placa": "PBC-1029",
+      "note": "Ejemplo",
+      "precio": 31420
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2025",
+      "placa": "PBD-1030",
+      "note": "Ejemplo",
+      "precio": 31900
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2016",
+      "placa": "PBE-1031",
+      "note": "Ejemplo",
+      "precio": 32380
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2017 SR",
+      "placa": "PBF-1032",
+      "note": "Ejemplo",
+      "precio": 32860
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2018 SRV",
+      "placa": "PBG-1033",
+      "note": "Ejemplo",
+      "precio": 33340
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2019",
+      "placa": "PBH-1034",
+      "note": "Ejemplo",
+      "precio": 33820
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2020 4x4",
+      "placa": "PBI-1035",
+      "note": "Ejemplo",
+      "precio": "A consultar"
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2021",
+      "placa": "PBJ-1036",
+      "note": "Ejemplo",
+      "precio": 34780
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2022 SRV",
+      "placa": "PBK-1037",
+      "note": "Ejemplo",
+      "precio": 35260
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2023 Diamond",
+      "placa": "PBL-1038",
+      "note": "Ejemplo",
+      "precio": 35740
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2024",
+      "placa": "PBM-1039",
+      "note": "Ejemplo",
+      "precio": 36220
+    },
+    {
+      "car": "fortuner",
+      "title": "Toyota Fortuner 2025",
+      "placa": "PBN-1040",
+      "note": "Ejemplo",
+      "precio": 36700
+    }
+  ]
+}

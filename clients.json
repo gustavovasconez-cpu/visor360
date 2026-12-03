@@ -1,4 +1,14 @@
 {
-  "demo": { "active": true },
-  "inactivo": { "active": false }
+  "demo": {
+    "active": true,
+    "name": "Subastas Demo",
+    "logo": "clients/demo.svg",
+    "accent": "#14663f"
+  },
+  "inactivo": {
+    "active": false,
+    "name": "Casa inactiva",
+    "logo": "",
+    "accent": "#5e574f"
+  }
 }
