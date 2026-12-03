@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a6b45">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Subir 360">
+  <title>Subir vista 360</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="subir.css">
+</head>
+<body>
+  <main class="pagina">
+    <div class="barra-top">
+      <p class="marca">Visor 360</p>
+      <a class="volver" href="../">Inicio</a>
+    </div>
+    <h1>Sube la vuelta del carro</h1>
+    <p class="lead">Graba una vez alrededor. Al terminar copias un código y lo pegas en la ficha.</p>
+    <p id="aviso-demo" class="aviso" hidden>Modo demostración: el video no se envía. Al final verás un carro de ejemplo.</p>
+
+    <label class="campo" for="placa">
+      <span>Placa o código del carro</span>
+      <input id="placa" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="Ejemplo: PBX-1234">
+    </label>
+    <p id="placa-error" class="error" hidden>Escribe la placa o el código del carro.</p>
+
+    <section class="guia" id="guia" aria-labelledby="guia-titulo">
+      <h2 id="guia-titulo">Antes de grabar</h2>
+      <svg viewBox="0 0 360 230" role="img" aria-label="Teléfono horizontal. Camina despacio un círculo completo, siempre a unos 2 o 3 metros del carro.">
+        <rect width="360" height="230" fill="#f6f4f1" rx="12"/>
+        <ellipse cx="180" cy="108" rx="132" ry="74" fill="none" stroke="#1a6b45" stroke-width="2.5" stroke-dasharray="7 7"/>
+        <polygon points="312,108 296,98 296,118" fill="#1a6b45"/>
+        <g transform="translate(180 108)">
+          <rect x="-52" y="-26" width="104" height="52" rx="12" fill="#243038"/>
+          <rect x="-26" y="-16" width="40" height="32" rx="5" fill="#9eb4c6"/>
+          <rect x="-46" y="-32" width="16" height="9" rx="2" fill="#111"/>
+          <rect x="30" y="-32" width="16" height="9" rx="2" fill="#111"/>
+          <rect x="-46" y="23" width="16" height="9" rx="2" fill="#111"/>
+          <rect x="30" y="23" width="16" height="9" rx="2" fill="#111"/>
+        </g>
+        <g transform="translate(180 34)">
+          <rect x="-22" y="-9" width="44" height="18" rx="4" fill="#1a6b45"/>
+          <circle cx="16" cy="0" r="1.6" fill="#fff"/>
+        </g>
+        <text x="248" y="78" fill="#1c1916" font-size="15" font-family="system-ui, sans-serif">2–3 m</text>
+        <text x="180" y="214" text-anchor="middle" fill="#3f3a34" font-size="14" font-family="system-ui, sans-serif">Horizontal · despacio · una vuelta</text>
+      </svg>
+      <ol class="pasos">
+        <li>
+          <span class="num">1</span>
+          <p><strong>Horizontal</strong><span>Gira el teléfono de lado.</span></p>
+        </li>
+        <li>
+          <span class="num">2</span>
+          <p><strong>Despacio, una vuelta</strong><span>Camina un círculo completo sin parar.</span></p>
+        </li>
+        <li>
+          <span class="num">3</span>
+          <p><strong>Misma distancia</strong><span>Quédate a unos 2–3 metros todo el tiempo.</span></p>
+        </li>
+      </ol>
+    </section>
+
+    <input id="grabar-input" class="archivo" type="file" accept="video/*" capture="environment">
+    <input id="elegir-input" class="archivo" type="file" accept="video/*">
+    <button id="grabar" class="boton" type="button">Grabar video</button>
+    <button id="elegir" class="boton secundario" type="button">Elegir un video</button>
+
+    <section id="previo" class="previo" hidden>
+      <video id="vista" controls playsinline></video>
+      <div class="meta">
+        <span id="nombre"></span>
+        <span id="tamano"></span>
+      </div>
+      <button id="enviar" class="boton" type="button">Subir video</button>
+      <div id="progreso" class="progreso" hidden><span id="barra"></span></div>
+      <p id="avance" class="estado"></p>
+      <p id="error" class="error" hidden></p>
+    </section>
+
+    <section id="resultado" class="resultado" hidden>
+      <h2 id="resultado-titulo">Listo para pegar</h2>
+      <p id="resultado-nota"></p>
+      <iframe id="visor" title="Vista 360" allowfullscreen></iframe>
+      <button id="copiar" class="boton" type="button">Copiar código</button>
+      <button id="compartir" class="boton secundario" type="button">Compartir enlace</button>
+      <pre id="codigo" class="codigo"></pre>
+      <div class="fila">
+        <button id="otro" class="boton secundario" type="button">Subir otro carro</button>
+      </div>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script src="subir.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f6f4f1;
+  color: #1c1916;
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+a { color: #1a6b45; }
+
+.pagina {
+  width: min(100%, 44rem);
+  margin: 0 auto;
+  padding: 1.25rem 1.15rem 3rem;
+}
+
+.marca {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+h1 {
+  font-size: 2rem;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  margin: 0.7rem 0 0.6rem;
+}
+
+h2 {
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.7rem;
+}
+
+.lead { margin: 0 0 1.1rem; color: #3f3a34; font-size: 1.12rem; }
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.2rem;
+  padding: 0.7rem 1.2rem;
+  border-radius: 14px;
+  background: #1a6b45;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.boton.claro {
+  background: transparent;
+  color: #1a6b45;
+  border: 1.5px solid #1a6b45;
+  margin-left: 0.4rem;
+}
+
+.acciones { display: flex; flex-wrap: wrap; gap: 0.55rem; margin: 0.2rem 0 1.6rem; }
+
+section { margin: 1.8rem 0; }
+
+.demo {
+  background: #111;
+  border-radius: 16px;
+  padding: 0.6rem;
+}
+
+iframe {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 9 / 16;
+  border: 0;
+  display: block;
+  margin: 0 auto;
+  background: #111;
+  border-radius: 12px;
+}
+
+.pasos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+@media (min-width: 720px) {
+  .pasos.tres { grid-template-columns: repeat(3, 1fr); }
+}
+
+.pasos li {
+  background: #fff;
+  border-radius: 14px;
+  padding: 0.9rem 0.95rem 1rem;
+}
+
+.paso {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1a6b45;
+  margin-bottom: 0.2rem;
+}
+
+.pasos strong { font-size: 1.2rem; }
+
+.pendiente {
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  background: #fff;
+  border-radius: 12px;
+}
+
+.nota { color: #5c564e; font-size: 0.95rem; }
+
+footer {
+  margin-top: 2rem;
+  color: #6b645c;
+  font-size: 0.9rem;
+}
+
+.guia-svg { width: 100%; height: auto; display: block; background: #fff; border-radius: 16px; }
+
+.lista { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.lista li { margin: 0.35rem 0; }

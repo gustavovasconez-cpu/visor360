@@ -1,25 +1,26 @@
 {
   "id": "fortuner",
   "count": 36,
-  "start": 1.0,
-  "end": 22.6,
-  "loop": "provided on the command line",
+  "start": 0.875,
+  "end": 26.0,
+  "loop": "frame most like 0.75s after half the video and after the opposite side (10.88s); best return at 26.00s (ncc=0.54), used as exclusive end",
+  "sampling": "angle",
   "sizes": [
     {
       "width": 720,
       "height": 1280,
       "dir": "frames/720",
       "pattern": "frames/720/{index:03d}.webp",
-      "bytes": 3707894
+      "bytes": 3479280
     },
     {
       "width": 640,
       "height": 1138,
       "dir": "frames/640",
       "pattern": "frames/640/{index:03d}.webp",
-      "bytes": 3152748
+      "bytes": 2969050
     }
   ],
   "filePattern": "frames/{width}/{index:03d}.webp",
-  "blurPlates": true
+  "maskPlates": true
 }
