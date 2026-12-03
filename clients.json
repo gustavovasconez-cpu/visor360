@@ -1,4 +1,9 @@
 {
-  "demo": { "active": true },
+  "demo": {
+    "active": true,
+    "name": "Autos Demo",
+    "logo": "assets/clientes/demo.svg",
+    "accent": "#1d4e89"
+  },
   "inactivo": { "active": false }
 }

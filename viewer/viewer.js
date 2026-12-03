@@ -18,6 +18,30 @@
   var MOMENTUM_FRICTION = 0.92;
   var MOMENTUM_MIN = 0.02;
   var AUTO_MS = 340;
+  var clientLogo = "";
+  var clientName = "";
+
+  function resolverLogo(path) {
+    if (!path || typeof path !== "string") return "";
+    var clean = path.trim();
+    if (/^https:\/\/[^\s]+$/i.test(clean)) return clean;
+    if (clean.indexOf("..") !== -1) return "";
+    if (/^[a-zA-Z0-9][a-zA-Z0-9._/-]*\.(svg|png|webp|jpe?g)$/i.test(clean)) return "../" + clean;
+    return "";
+  }
+
+  function mostrarLogo() {
+    var src = resolverLogo(clientLogo);
+    if (!src) return;
+    var img = document.createElement("img");
+    img.className = "client-logo";
+    img.alt = clientName || "";
+    img.addEventListener("error", function () {
+      img.remove();
+    });
+    img.src = src;
+    viewerEl.appendChild(img);
+  }
 
   function showUnavailable() {
     messageEl.hidden = false;
@@ -60,6 +84,8 @@
         showUnavailable();
         return;
       }
+      clientLogo = client.logo || "";
+      clientName = client.name || "";
       if (!carId) {
         showUnavailable();
         return;
@@ -273,6 +299,7 @@
 
     messageEl.hidden = true;
     viewerEl.hidden = false;
+    mostrarLogo();
     setProgress();
 
     loadOne(0)
