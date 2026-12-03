@@ -1,19 +1,23 @@
 (function () {
-  const params = new URLSearchParams(location.search);
-  const carId = params.get("car") || "";
-  const clientId = params.get("client") || "";
+  var params = new URLSearchParams(location.search);
+  var carId = params.get("car") || "";
+  var clientId = params.get("client") || "";
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var autoEnabled = params.get("auto") !== "0" && !reduceMotion;
 
-  const messageEl = document.getElementById("message");
-  const viewerEl = document.getElementById("viewer");
-  const imgEl = document.getElementById("frame");
-  const hintEl = document.getElementById("hint");
-  const progressEl = document.getElementById("progress");
-  const barEl = document.getElementById("bar");
-  const labelEl = document.getElementById("label");
+  var messageEl = document.getElementById("message");
+  var viewerEl = document.getElementById("viewer");
+  var imgEl = document.getElementById("frame");
+  var hintEl = document.getElementById("hint");
+  var fullBtn = document.getElementById("full");
+  var progressEl = document.getElementById("progress");
+  var barEl = document.getElementById("bar");
+  var labelEl = document.getElementById("label");
 
-  const PX_PER_FRAME = 14;
-  const MOMENTUM_FRICTION = 0.92;
-  const MOMENTUM_MIN = 0.02;
+  var PX_PER_FRAME = 14;
+  var MOMENTUM_FRICTION = 0.92;
+  var MOMENTUM_MIN = 0.02;
+  var AUTO_MS = 340;
 
   function showUnavailable() {
     messageEl.hidden = false;
@@ -22,22 +26,24 @@
 
   function pickSize(sizes) {
     if (!sizes || !sizes.length) return null;
-    const sorted = sizes.slice().sort((a, b) => a.width - b.width);
-    const smallScreen = window.matchMedia("(max-width: 700px)").matches;
+    var sorted = sizes.slice().sort(function (a, b) {
+      return a.width - b.width;
+    });
+    var smallScreen = window.matchMedia("(max-width: 700px)").matches;
     return smallScreen ? sorted[0] : sorted[sorted.length - 1];
   }
 
   function frameUrl(car, size, index) {
-    const name = String(index).padStart(3, "0") + ".webp";
+    var name = String(index).padStart(3, "0") + ".webp";
     return "../cars/" + encodeURIComponent(car) + "/" + size.dir + "/" + name;
   }
 
   function nearestLoaded(loaded, index, count) {
     if (loaded[index]) return index;
-    for (let d = 1; d < count; d++) {
-      const a = (index + d) % count;
+    for (var d = 1; d < count; d++) {
+      var a = (index + d) % count;
       if (loaded[a]) return a;
-      const b = (index - d + count) % count;
+      var b = (index - d + count) % count;
       if (loaded[b]) return b;
     }
     return 0;
@@ -49,7 +55,7 @@
       return res.json();
     })
     .then(function (clients) {
-      const client = clients[clientId];
+      var client = clients[clientId];
       if (!client || !client.active) {
         showUnavailable();
         return;
@@ -58,12 +64,10 @@
         showUnavailable();
         return;
       }
-      return fetch("../cars/" + encodeURIComponent(carId) + "/manifest.json").then(
-        function (res) {
-          if (!res.ok) throw new Error("manifest " + res.status);
-          return res.json();
-        }
-      );
+      return fetch("../cars/" + encodeURIComponent(carId) + "/manifest.json").then(function (res) {
+        if (!res.ok) throw new Error("manifest " + res.status);
+        return res.json();
+      });
     })
     .then(function (manifest) {
       if (!manifest) return;
@@ -74,28 +78,31 @@
     });
 
   function startViewer(manifest) {
-    const count = manifest.count;
-    const size = pickSize(manifest.sizes);
+    var count = manifest.count;
+    var size = pickSize(manifest.sizes);
     if (!count || !size) {
       showUnavailable();
       return;
     }
 
-    const loaded = new Array(count);
-    let current = 0;
-    let shown = -1;
-    let loadedCount = 0;
-    let dragging = false;
-    let lastX = 0;
-    let lastT = 0;
-    let remainder = 0;
-    let velocity = 0;
-    let momentumId = 0;
-    let hintHidden = false;
+    var loaded = new Array(count);
+    var current = 0;
+    var shown = -1;
+    var loadedCount = 0;
+    var dragging = false;
+    var lastX = 0;
+    var lastT = 0;
+    var remainder = 0;
+    var velocity = 0;
+    var momentumId = 0;
+    var hintHidden = false;
+    var dragDistance = 0;
+    var userTookOver = false;
+    var autoTimer = 0;
 
     function show(index) {
       current = ((index % count) + count) % count;
-      const use = nearestLoaded(loaded, current, count);
+      var use = nearestLoaded(loaded, current, count);
       if (use === shown || !loaded[use]) return;
       imgEl.src = loaded[use].src;
       imgEl.dataset.frame = String(use);
@@ -103,7 +110,7 @@
     }
 
     function setProgress() {
-      const pct = Math.round((loadedCount / count) * 100);
+      var pct = Math.round((loadedCount / count) * 100);
       barEl.style.width = pct + "%";
       labelEl.textContent = loadedCount + " / " + count;
       if (loadedCount >= count) {
@@ -115,7 +122,7 @@
     function loadOne(index) {
       if (loaded[index]) return Promise.resolve(loaded[index]);
       return new Promise(function (resolve, reject) {
-        const image = new Image();
+        var image = new Image();
         image.onload = function () {
           if (!loaded[index]) {
             loaded[index] = image;
@@ -130,17 +137,17 @@
     }
 
     function loadRest() {
-      const order = [];
-      for (let i = 1; i < count; i++) order.push(i);
-      let cursor = 0;
-      const workers = 4;
+      var order = [];
+      for (var i = 1; i < count; i++) order.push(i);
+      var cursor = 0;
+      var workers = 4;
       function next() {
         if (cursor >= order.length) return Promise.resolve();
-        const index = order[cursor++];
+        var index = order[cursor++];
         return loadOne(index).then(next, next);
       }
-      const jobs = [];
-      for (let w = 0; w < workers; w++) jobs.push(next());
+      var jobs = [];
+      for (var w = 0; w < workers; w++) jobs.push(next());
       return Promise.all(jobs);
     }
 
@@ -157,10 +164,24 @@
       }
     }
 
-    function tickMomentum(now) {
+    function stopAuto() {
+      userTookOver = true;
+      if (autoTimer) {
+        clearTimeout(autoTimer);
+        autoTimer = 0;
+      }
+    }
+
+    function autoStep() {
+      if (userTookOver) return;
+      show(current + 1);
+      autoTimer = setTimeout(autoStep, AUTO_MS);
+    }
+
+    function tickMomentum() {
       velocity *= MOMENTUM_FRICTION;
       remainder += velocity;
-      const step = remainder > 0 ? Math.floor(remainder) : Math.ceil(remainder);
+      var step = remainder > 0 ? Math.floor(remainder) : Math.ceil(remainder);
       if (step !== 0) {
         remainder -= step;
         show(current + step);
@@ -175,7 +196,9 @@
     }
 
     viewerEl.addEventListener("pointerdown", function (event) {
+      if (event.target === fullBtn) return;
       dragging = true;
+      dragDistance = 0;
       viewerEl.classList.add("dragging");
       viewerEl.setPointerCapture(event.pointerId);
       lastX = event.clientX;
@@ -183,17 +206,19 @@
       remainder = 0;
       velocity = 0;
       stopMomentum();
-      hideHint();
+      stopAuto();
     });
 
     viewerEl.addEventListener("pointermove", function (event) {
       if (!dragging) return;
-      const dx = event.clientX - lastX;
-      const dt = Math.max(1, event.timeStamp - lastT);
+      var dx = event.clientX - lastX;
+      var dt = Math.max(1, event.timeStamp - lastT);
       lastX = event.clientX;
       lastT = event.timeStamp;
+      dragDistance += Math.abs(dx);
+      if (dragDistance > 8) hideHint();
       remainder += -dx / PX_PER_FRAME;
-      const step = remainder > 0 ? Math.floor(remainder) : Math.ceil(remainder);
+      var step = remainder > 0 ? Math.floor(remainder) : Math.ceil(remainder);
       if (step !== 0) {
         remainder -= step;
         show(current + step);
@@ -222,15 +247,42 @@
       viewerEl.classList.remove("dragging");
     });
 
+    document.addEventListener("keydown", function (event) {
+      if (viewerEl.hidden) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      stopAuto();
+      stopMomentum();
+      hideHint();
+      show(current + (event.key === "ArrowRight" ? -1 : 1));
+    });
+
+    fullBtn.addEventListener("pointerdown", function (event) {
+      event.stopPropagation();
+    });
+    fullBtn.addEventListener("click", function () {
+      var active = document.fullscreenElement || document.webkitFullscreenElement;
+      if (active) {
+        var exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document);
+        return;
+      }
+      var req = viewerEl.requestFullscreen || viewerEl.webkitRequestFullscreen;
+      if (req) req.call(viewerEl);
+    });
+
     messageEl.hidden = true;
     viewerEl.hidden = false;
     setProgress();
 
-    loadOne(0).then(function () {
-      show(0);
-      return loadRest();
-    }).catch(function () {
-      showUnavailable();
-    });
+    loadOne(0)
+      .then(function () {
+        show(0);
+        if (autoEnabled) autoTimer = setTimeout(autoStep, AUTO_MS);
+        return loadRest();
+      })
+      .catch(function () {
+        showUnavailable();
+      });
   }
 })();

@@ -9,9 +9,21 @@
 <body>
   <div id="app">
     <p id="message" hidden>Vista 360 no disponible</p>
-    <div id="viewer" hidden>
+    <div id="viewer" hidden tabindex="0">
       <img id="frame" alt="Vista 360 del vehículo" draggable="false">
-      <p id="hint">Arrastra para girar</p>
+      <div id="hint">
+        <svg class="hand" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="10" r="5" fill="currentColor"/>
+          <path fill="currentColor" d="M28 14h8v26h-8z"/>
+          <path fill="currentColor" d="M20 36c0 11 5 18 12 18s12-7 12-18v-8h8v10c0 14-8 22-20 22S12 52 12 38v-10h8v8z"/>
+        </svg>
+        <p>↔ Arrastra para girar</p>
+      </div>
+      <button id="full" type="button" aria-label="Pantalla completa">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M4 9V4h5v2H6v3H4zm10-5h5v5h-2V6h-3V4zM6 16v3h3v2H4v-5h2zm12 0h2v5h-5v-2h3v-3z"/>
+        </svg>
+      </button>
       <div id="progress" aria-live="polite">
         <span id="bar"></span>
         <span id="label"></span>
