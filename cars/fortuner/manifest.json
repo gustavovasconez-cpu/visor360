@@ -7,18 +7,18 @@
   "sampling": "angle",
   "sizes": [
     {
-      "width": 406,
-      "height": 722,
-      "dir": "frames/406",
-      "pattern": "frames/406/{index:03d}.webp",
-      "bytes": 1142786
+      "width": 720,
+      "height": 1280,
+      "dir": "frames/720",
+      "pattern": "frames/720/{index:03d}.webp",
+      "bytes": 2756626
     },
     {
-      "width": 320,
-      "height": 570,
-      "dir": "frames/320",
-      "pattern": "frames/320/{index:03d}.webp",
-      "bytes": 809014
+      "width": 640,
+      "height": 1138,
+      "dir": "frames/640",
+      "pattern": "frames/640/{index:03d}.webp",
+      "bytes": 2344936
     }
   ],
   "filePattern": "frames/{width}/{index:03d}.webp",

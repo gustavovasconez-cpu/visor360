@@ -44,7 +44,7 @@ El botón **Copiar código** copia el iframe con la dirección absoluta de GitHu
 Hace falta numpy (`pip install numpy` si falta) y FFmpeg.
 
 ```bash
-python3 process.py video.mp4 cars/fortuner --frames 36 --mobile-width 320 --quality 80 --blur-plates
+python3 process.py video.mp4 cars/fortuner --frames 36 --width 720 --mobile-width 640 --quality 80 --blur-plates
 ```
 
 Qué hace el script, en orden:
@@ -54,9 +54,9 @@ Qué hace el script, en orden:
 3. **Nitidez.** En cada muestra se queda el vecino con más varianza del laplaciano (el menos borroso).
 4. **Estabilizado leve.** Se quita el temblor rápido (el paso al caminar), no el giro. El recorte se mueve unos pocos píxeles dentro de un margen del 3 %.
 
-Si pasas `--start` y `--end`, se usa ese tramo y el resto igual. `--width` no agranda: este video queda en 406 px de ancho.
+Si pasas `--start` y `--end`, se usa ese tramo y el resto igual. `--width` no agranda por encima del video. El Fortuner de ejemplo sale de un video vertical de 720×1280, así que escritorio queda en 720 px y el celular en 640 px.
 
-En el Fortuner de ejemplo el cierre automático quedó en 0,75 s → 26,0 s. El parecido entre el primer cuadro y el último es 0,49; el parecido entre el primero y el segundo es 0,65. Antes, con el corte a mano 1,0 s → 22,6 s, el salto del cierre era mucho más grande (el último cuadro ya estaba en otro fondo y más cerca del carro).
+En ese ejemplo el cierre automático quedó en 0,75 s → 26,0 s (el primer cuadro publicado cae en 0,88 s). El parecido entre el primer cuadro y el último es 0,43; el parecido entre el primero y el segundo es 0,65. Antes, con el corte a mano 1,0 s → 22,6 s, el salto del cierre era mucho más grande (el último cuadro ya estaba en otro fondo y más cerca del carro).
 
 La placa se tapa con `--blur-plates`. Las cajas están en `PLATE_BOXES`, al inicio de `process.py`, en fracciones del cuadro (no en píxeles) y por tramos de tiempo. Son grandes a propósito, para que el temblor no deje la placa a la vista. Si procesas otro carro, edita esa lista.
 
