@@ -1,59 +1,79 @@
 # Visor 360
 
-Demo local de un visor que deja girar un carro arrastrando con el dedo o el mouse.
+El comprador gira el carro con el dedo. Tú grabas una vuelta, preparas los cuadros y pegas un iframe en la ficha.
 
-## Cómo procesar un video
+Todo es HTML, CSS y JavaScript sin herramientas de build. El único programa extra es Python 3, con FFmpeg y numpy.
 
-Necesitas Python 3 y FFmpeg. Desde esta carpeta:
+## 1. Ver el demo
 
-```bash
-python3 process.py input/carro.mp4 cars/fortuner --frames 36 --start 1.0 --end 22.6 --width 720 --mobile-width 640 --quality 80 --blur-plates
-```
-
-Si no pasas `--start` y `--end`, el script compara los cuadros del final con uno del inicio y trata de detectar dónde cierra el giro. El final es exclusivo: el último cuadro no se incluye para que el loop no se trabe en un frente repetido.
-
-`--width` por defecto es 1280, pero este video (grabado en un teléfono) queda en 720×1280 al enderezarlo, así que no se agranda. Por eso en el demo usamos 720 para escritorio y 640 para el celular.
-
-## Cómo agregar otro carro
-
-1. Pon el video en `input/`.
-2. Corre el script hacia una carpeta nueva, por ejemplo `cars/corolla`.
-3. Abre el visor con `viewer/?car=corolla&client=demo`.
-
-El visor lee `cars/<id>/manifest.json` y las fotos en `frames/`.
-
-El recorte de esta versión es simple: se escala el cuadro entero, centrado. El video va a pulso y al final la cámara se acerca un poco, así que el giro no cierra perfecto. Centrar el carro automático o estabilizar la toma quedaría para una siguiente versión.
-
-Si quieres ocultar las placas de otro carro, edita la lista `PLATE_BOXES` al inicio de `process.py` (una caja por tramo de tiempo, en el cuadro ya rotado) y vuelve a correr el script con `--blur-plates`.
-
-## Cómo apagar un cliente
-
-Edita `clients.json` y pon `"active": false` en ese cliente. El visor pide ese archivo sin caché. Si el cliente no existe o está apagado, muestra “Vista 360 no disponible” y no carga el carro.
-
-Para probarlo: `viewer/?car=fortuner&client=inactivo`.
-
-## Cómo ver el demo
+En esta carpeta:
 
 ```bash
 python3 -m http.server 8765
 ```
 
-Abre http://127.0.0.1:8765/viewer/?car=fortuner&client=demo
+- Inicio: http://127.0.0.1:8765/
+- Guía para grabar: http://127.0.0.1:8765/guia-grabacion.html
+- Subir (modo demostración): http://127.0.0.1:8765/subir/
+- Visor: http://127.0.0.1:8765/viewer/?car=fortuner&client=demo
+- Cliente apagado: http://127.0.0.1:8765/viewer/?car=fortuner&client=inactivo
 
-O abre http://127.0.0.1:8765/embed.html para ver el ejemplo del iframe.
+En el visor: arrastra, o usa las flechas del teclado. Hay un botón de pantalla completa. Gira solo, despacio, hasta el primer toque. Para dejarlo quieto desde el inicio, agrega `&auto=0`.
 
-## Cómo publicarlo en GitHub Pages
+## 2. Grabar
 
-En el repositorio: **Settings → Pages**. En **Build and deployment** elige **Deploy from a branch**. Rama **main**, carpeta **/ (root)**, y Save.
+La guía corta está en `guia-grabacion.html`. Resumen:
 
-Para publicar un cambio, haz commit y push a `main`. Pages vuelve a generar el sitio solo.
+1. Teléfono horizontal.
+2. Camina despacio un círculo completo y sigue un paso más al cerrar.
+3. Misma distancia, unos 2–3 metros. No te acerques al final.
 
-Cuando esté activo, las direcciones son:
+## 3. Subir desde el celular
 
-- Visor: https://gustavovasconez-cpu.github.io/visor360/viewer/?car=fortuner&client=demo
-- Cliente apagado: https://gustavovasconez-cpu.github.io/visor360/viewer/?car=fortuner&client=inactivo
-- Ejemplo del iframe: https://gustavovasconez-cpu.github.io/visor360/embed.html
+`subir/` es una página para el concesionario. Se puede instalar (manifiesto + service worker). El cliente escribe la placa, ve los tres pasos y aprieta **Grabar video** (cámara) o **Elegir un video**.
 
-Si editas `clients.json` para encender o apagar un cliente, el visor pide ese archivo sin usar la caché del navegador. Aun así, GitHub Pages puede tardar unos 10 minutos en mostrar el cambio, porque guarda los archivos en su propia caché.
+La subida pasa por una sola función, `uploadVideo(file, meta)`, en `subir/config.js`.
 
-Demo en vivo: https://gustavovasconez-cpu.github.io/visor360/viewer/?car=fortuner&client=demo
+- `UPLOAD_URL` vacío: modo demostración. No se envía el archivo. La barra avanza y al final se muestra el ejemplo Fortuner, con el código listo para copiar.
+- Cuando exista el Worker de Cloudflare, pega su dirección en `UPLOAD_URL`. El archivo explica el JSON que el Worker tiene que responder (`uploadUrl` firmada de R2).
+
+El botón **Copiar código** copia el iframe con la dirección absoluta de GitHub Pages. **Compartir enlace** abre la hoja del sistema (WhatsApp en el teléfono) y, si no existe, copia el enlace.
+
+## 4. Preparar los cuadros
+
+Hace falta numpy (`pip install numpy` si falta) y FFmpeg.
+
+```bash
+python3 process.py video.mp4 cars/fortuner --frames 36 --mobile-width 320 --quality 80 --blur-plates
+```
+
+Qué hace el script, en orden:
+
+1. **Cierre de la vuelta.** Compara un cuadro del inicio (cerca de 0,8 s) con el resto. Busca el más parecido después de la mitad del video y después del lado opuesto del carro. Ese tiempo es el final, y no se incluye: si se incluye, el loop se traba en un frente repetido.
+2. **Muestreo por ángulo, no por tiempo.** Con la correlación de fase (FFT de numpy) mide cuánto se desplazó la imagen en horizontal entre cuadros seguidos. Esa suma es el avance del giro. Los 36 cuadros salen repartidos en ese avance. En el frente y en la parte de atrás el carro gira pero casi no se desliza de lado, así que el avance tiene un piso y un techo para no saltarse esas caras. Si un tramo se queda quieto, se rellena.
+3. **Nitidez.** En cada muestra se queda el vecino con más varianza del laplaciano (el menos borroso).
+4. **Estabilizado leve.** Se quita el temblor rápido (el paso al caminar), no el giro. El recorte se mueve unos pocos píxeles dentro de un margen del 3 %.
+
+Si pasas `--start` y `--end`, se usa ese tramo y el resto igual. `--width` no agranda: este video queda en 406 px de ancho.
+
+En el Fortuner de ejemplo el cierre automático quedó en 0,75 s → 26,0 s. El parecido entre el primer cuadro y el último es 0,49; el parecido entre el primero y el segundo es 0,65. Antes, con el corte a mano 1,0 s → 22,6 s, el salto del cierre era mucho más grande (el último cuadro ya estaba en otro fondo y más cerca del carro).
+
+La placa se tapa con `--blur-plates`. Las cajas están en `PLATE_BOXES`, al inicio de `process.py`, en fracciones del cuadro (no en píxeles) y por tramos de tiempo. Son grandes a propósito, para que el temblor no deje la placa a la vista. Si procesas otro carro, edita esa lista.
+
+El resultado queda en `cars/<id>/`: `manifest.json` y `frames/<ancho>/000.webp` …
+
+## 5. Apagar un cliente
+
+En `clients.json`, `"active": false`. El visor pide ese archivo sin caché. Si el cliente no existe o está apagado, dice “Vista 360 no disponible” y no carga las fotos.
+
+## 6. Publicar en GitHub Pages
+
+Settings → Pages → Deploy from a branch → rama `main`, carpeta `/ (root)`. El archivo `.nojekyll` ya está, para que Pages no ignore las carpetas que empiezan con guion bajo.
+
+Direcciones cuando esté activo:
+
+- https://gustavovasconez-cpu.github.io/visor360/
+- https://gustavovasconez-cpu.github.io/visor360/subir/
+- https://gustavovasconez-cpu.github.io/visor360/viewer/?car=fortuner&client=demo
+
+Pages puede tardar unos minutos en mostrar un cambio de `clients.json`.
