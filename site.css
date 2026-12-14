@@ -47,17 +47,26 @@ a { color: var(--green); }
 .pagina-ancha { width: min(100%, 44rem); }
 
 .hero {
-  display: grid;
-  grid-template-areas:
-    "marca"
-    "visor"
-    "texto";
+  display: flex;
+  flex-direction: column;
   gap: 16px;
 }
 
-.hero-marca { grid-area: marca; }
-.hero-visor { grid-area: visor; }
-.hero-texto { grid-area: texto; }
+/* On a phone the viewer sits between the title and the paragraph. */
+.hero-copy { display: contents; }
+
+.hero-visor { order: 2; }
+
+.hero-texto {
+  order: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero-texto .titular,
+.hero-texto .lead,
+.hero-texto .acciones { margin: 0; }
 
 .hero-visor {
   position: relative;
@@ -93,14 +102,25 @@ a { color: var(--green); }
 @media (min-width: 900px) {
   .pagina-ancha { width: min(100% - 32px, 72rem); }
   .hero {
-    grid-template-columns: 1fr minmax(280px, 360px);
-    grid-template-areas:
-      "marca visor"
-      "texto visor";
-    column-gap: 32px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
     align-items: center;
+    column-gap: 48px;
   }
-  .hero-visor { margin: 0; justify-self: end; }
+  .hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    min-width: 0;
+  }
+  .hero-visor {
+    order: 0;
+    margin: 0;
+    justify-self: end;
+    width: 320px;
+  }
+  .hero-texto { order: 0; }
 }
 
 .marca {
@@ -114,8 +134,8 @@ a { color: var(--green); }
 .marca span { color: var(--green); }
 
 .inicio .marca {
-  font-size: clamp(2.85rem, 12vw, 4.35rem);
-  margin: 0.15rem 0 0.85rem;
+  font-size: clamp(2.85rem, 8vw, 3.5rem);
+  margin: 0;
 }
 
 h1, h2, h3 { font-weight: 750; letter-spacing: -0.03em; line-height: 1.15; }

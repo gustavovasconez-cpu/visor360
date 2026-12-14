@@ -11,7 +11,6 @@
   var posterEl = document.getElementById("poster");
   var frameEl = document.getElementById("frame");
   var incomingEl = document.getElementById("incoming");
-  var ejemploEl = document.getElementById("ejemplo");
   var entrarBtn = document.getElementById("entrar");
   var salirBtn = document.getElementById("salir");
   var fullBtn = document.getElementById("full");
@@ -462,7 +461,6 @@
       viewerEl.classList.toggle("en-interior", enInterior);
       entrarBtn.hidden = !packs.interior || enInterior;
       salirBtn.hidden = !enInterior;
-      ejemploEl.hidden = !packs[vista].ejemplo;
       var botones = segmentosEl.querySelectorAll("button");
       for (var i = 0; i < botones.length; i++) {
         var on = botones[i].dataset.vista === vista;

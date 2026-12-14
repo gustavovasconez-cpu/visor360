@@ -386,7 +386,7 @@ video, .visor-resultado {
 .cliente > * { min-width: 0; }
 
 .marco {
-  width: min(100%, 15.5rem);
+  width: min(100%, 20rem);
   margin: 0 auto;
   background: var(--surface);
   border-radius: 12px;
@@ -512,7 +512,7 @@ video, .visor-resultado {
   .pagina { padding-bottom: 2.5rem; }
 
   .cliente {
-    grid-template-columns: 17rem 1fr;
+    grid-template-columns: 20rem 1fr;
     align-items: start;
   }
 

@@ -45,6 +45,8 @@ html, body {
   background: var(--bg);
   border-radius: 12px;
   outline: none;
+  container-type: inline-size;
+  container-name: visor;
 }
 
 #viewer:focus-visible {
@@ -94,21 +96,6 @@ html, body {
   }
   #incoming.entra,
   #frame.sale { transition: opacity 150ms linear; }
-}
-
-#ejemplo {
-  position: absolute;
-  top: 64px;
-  left: 12px;
-  z-index: 4;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: var(--ink);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  pointer-events: none;
 }
 
 #entrar,
@@ -216,9 +203,10 @@ html, body {
 #ficha {
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   padding: 8px 12px;
   border-radius: 12px;
   background: var(--control);
@@ -227,15 +215,19 @@ html, body {
   backdrop-filter: blur(8px);
 }
 
-#ficha-texto { min-width: 0; }
+#ficha-texto {
+  flex: 1 1 8.5rem;
+  min-width: min(100%, 8.5rem);
+}
 
 #ficha-nombre {
   font-size: 20px;
   font-weight: 600;
   line-height: 1.2;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 #ficha-codigo {
@@ -246,7 +238,8 @@ html, body {
 }
 
 #ficha-precio {
-  flex: none;
+  flex: 0 0 auto;
+  margin-left: auto;
   font-size: 24px;
   font-weight: 700;
   line-height: 1;
@@ -297,9 +290,10 @@ html, body {
 
 #segmentos button {
   appearance: none;
-  min-width: 96px;
+  min-width: 0;
+  flex: 1 1 auto;
   height: 44px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -313,6 +307,7 @@ html, body {
   justify-content: center;
   gap: 6px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 #segmentos button[aria-selected="true"] {
@@ -332,6 +327,21 @@ html, body {
 
 @media (min-width: 900px) {
   #ficha-nombre { font-size: 24px; }
+}
+
+/* The home phone frame is about 300px. Labels stay whole; the price can drop a line. */
+@container visor (max-width: 340px) {
+  #abajo { padding: 0 8px; }
+  #ficha { padding: 8px; }
+  #ficha-nombre { font-size: 16px; }
+  #ficha-precio { font-size: 20px; }
+  #segmentos { width: 100%; }
+  #segmentos button {
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  #segmentos svg { width: 16px; height: 16px; }
 }
 
 [hidden] { display: none !important; }
