@@ -23,36 +23,58 @@ python3 -m http.server 8765
 - Subasta ya cerrada: http://127.0.0.1:8765/galeria/?subasta=demo-cerrada
 - Subasta de un cliente apagado: http://127.0.0.1:8765/galeria/?subasta=demo-inactiva
 
-En el visor: arrastra, o usa las flechas del teclado. Hay un botón de pantalla completa. Gira solo, despacio, hasta el primer toque. Para dejarlo quieto desde el inicio, agrega `&auto=0`.
+En el visor: arrastra en horizontal, o usa las flechas del teclado. Abajo están Exterior, Techo e Interior, solo si ese carro tiene cuadros de esa vista. **Ver interior** entra a la cabina; **Exterior** (o Escape) vuelve al mismo ángulo de afuera. Gira solo, despacio, hasta el primer toque. Para dejarlo quieto desde el inicio, agrega `&auto=0`.
 
 ## 2. Grabar
 
-La guía está en la pestaña **Guía de grabación** (`subir/#guia`). `guia-grabacion.html` sigue abriendo esa pestaña. Resumen:
+La guía está en la pestaña **Antes** (`subir/#antes`). La dirección vieja `subir/#guia` y `guia-grabacion.html` abren esa misma pestaña. Resumen:
 
 1. Teléfono horizontal.
 2. Camina despacio un círculo completo y sigue un paso más al cerrar.
 3. Misma distancia, unos 2–3 metros. No te acerques al final.
 
+Puedes grabar hasta tres videos del mismo carro. Los tres empiezan de frente y giran para el mismo lado. No es una sola caminata de afuera hacia adentro.
+
+- **Exterior.** A la altura de la ventana, a 2–3 metros.
+- **Techo.** Desde un palo de 2,5–3 metros, con el teléfono unos 30° hacia abajo (se ven el techo y el capó).
+- **Interior.** Desde el centro del carro, en horizontal, empezando de cara al tablero.
+
 ## 3. Subir desde el celular
 
-`subir/` es la aplicación del concesionario, en tres pestañas (abajo en el teléfono, arriba en el computador). Se puede instalar (manifiesto + service worker). En **Grabar** se ve cómo dar la vuelta, se escribe la placa y se aprieta **Grabar video** (cámara) o **Elegir un video**.
+`subir/` es la aplicación del concesionario, en cuatro pestañas: **Antes**, **Grabar**, **Cliente** y **Compartir** (abajo en el teléfono, arriba en el computador). Se puede instalar (manifiesto + service worker). En **Grabar** se ve cómo dar la vuelta, se escribe la placa y se aprieta **Grabar video** (cámara) o **Elegir un video**.
 
 La subida pasa por una sola función, `uploadVideo(file, meta)`, en `subir/config.js`.
 
 - `UPLOAD_URL` vacío: modo demostración. No se envía el archivo. La barra avanza y al final se muestra el ejemplo Fortuner, con el código listo para copiar.
 - Cuando exista el Worker de Cloudflare, pega su dirección en `UPLOAD_URL`. El archivo explica el JSON que el Worker tiene que responder (`uploadUrl` firmada de R2).
 
-En el mismo formulario, **Precio** y **Subasta** son opcionales. El precio puede ser un número (`28500`) o un texto (`A consultar`). La subasta se elige de la lista (`subastas/index.json`) o se escribe un código nuevo (`abril-2026`). Esos datos viajan en `uploadVideo(file, meta)` como `precio`, `subasta` y `placa`. En modo demostración no se guarda un JSON: el resultado solo los muestra. El archivo de la galería se crea a mano, como se explica más abajo.
+En el mismo formulario, **Precio** y **Subasta** son opcionales. El precio es un número: se escribe `28500` y se ve `$ 28.500`. Al subir se guarda el número limpio, sin puntos. La subasta se elige de la lista (`subastas/index.json`) por su nombre, o se escribe un nombre nuevo. Esos datos viajan en `uploadVideo(file, meta)` como `precio`, `subasta` y `placa`. En modo demostración no se guarda un JSON: la pestaña Compartir muestra el enlace. El archivo de la galería se crea a mano, como se explica más abajo.
 
-**Copiar código** copia el iframe con la dirección absoluta de GitHub Pages. **Enviar por WhatsApp** abre un mensaje con el enlace del visor. **Copiar enlace** copia solo esa dirección. **Código QR** muestra el mismo enlace para escanear y se puede descargar en PNG. El QR se dibuja en el teléfono; no usa un servicio externo. Si escribiste una subasta, debajo aparecen los mismos cuatro botones para la galería entera (un iframe, el enlace, WhatsApp y el QR). La pestaña **Así lo ve el cliente** muestra el ejemplo Fortuner y los botones de un solo carro.
+En **Compartir**, el orden es **Enviar por WhatsApp**, **Copiar enlace** y **Código QR**. El iframe para pegar en la ficha está cerrado bajo **Para la página web del cliente**. El QR se dibuja en el teléfono; no usa un servicio externo. Si escribiste una subasta, debajo aparecen los mismos botones para la galería entera, con el nombre de la subasta (no el código del archivo). La pestaña **Cliente** muestra el ejemplo Fortuner y no descarga los cuadros hasta que se abre.
 
 ## 4. Preparar los cuadros
 
 Hace falta numpy (`pip install numpy` si falta) y FFmpeg.
 
+Un solo video (el exterior), como antes:
+
 ```bash
-python3 process.py video.mp4 cars/fortuner --frames 36 --width 720 --mobile-width 640 --quality 80 --mask-plates
+python3 process.py video.mp4 cars/fortuner --frames 36 --width 720 --mobile-width 640 --quality 70 --mask-plates
 ```
+
+Hasta tres videos del mismo carro. El que no pases, no se genera, y el visor esconde ese botón:
+
+```bash
+python3 process.py cars/mi-carro --exterior vuelta.mp4 --techo techo.mp4 --interior cabina.mp4 --mask-plates
+```
+
+Si todavía no tienes el video del techo ni el del interior, este comando arma cuadros de muestra marcados **EJEMPLO** a partir del exterior que ya está en la carpeta:
+
+```bash
+python3 process.py cars/fortuner --placeholders
+```
+
+El celular usa cuadros de hasta 960 px de ancho, calidad 70. Si el video es más chico, no se agranda. La primera pasada son 12 cuadros (uno de cada tres) y conviene que pesen menos de 600 KB: el script lo avisa y, si hace falta, vuelve a comprimir solo el tamaño de celular.
 
 Qué hace el script, en orden:
 
@@ -71,7 +93,9 @@ Con `--mask-plates` el script mira cada cuadro y busca la fila de caracteres gra
 
 El Fortuner publicado se generó con `--mask-plates`. En el frente y atrás se lee la primera letra y el último dígito; el resto de la placa no.
 
-El resultado queda en `cars/<id>/`: `manifest.json` y `frames/<ancho>/000.webp` …
+El resultado queda en `cars/<id>/`: `manifest.json`, `poster.webp` y `frames/<ancho>/000.webp` … El techo queda en `techo/` y el interior en `interior/`. En `manifest.json`, `views` dice qué vistas existen. Si una vista no está, el visor no muestra su botón. `ejemplo: true` marca una vista de muestra.
+
+Un carro viejo, solo con `count` y `sizes` en la raíz del manifiesto, sigue abriendo el exterior.
 
 ## 5. Galería de una subasta
 
@@ -99,7 +123,10 @@ Una subasta es un JSON en `subastas/<id>.json`. El id va en la dirección: `gale
 - `date` es el día de la subasta, `AAAA-MM-DD`. Se muestra en la cabecera.
 - `cierre` es el último día. Pasada esa fecha la galería no enseña los carros: dice “Esta subasta ya terminó”. Sin `cierre`, la galería sigue abierta.
 - `cars` es la lista. `car` es la carpeta en `cars/`. `placa` es el texto de la placa. `precio` es un número o un texto, y puede faltar. `note` es una etiqueta corta, opcional.
-- La ficha de cada carro usa el primer cuadro (`frames/640/000.webp`) y lo carga cuando hace falta (`loading="lazy"`). Tocar una ficha abre el visor de ese carro. Solo hay un visor a la vez; Volver (o atrás del teléfono) lo cierra y suelta las fotos.
+- Cada ficha lleva una insignia `360°`. Si el carro tiene interior, dice `360° · Interior`. Una ficha de muestra lleva una pastilla `EJEMPLO` en una esquina de la foto.
+- Arriba hay un buscador (nombre o código) y, si la subasta sigue abierta, una pastilla `Cierra en N días`.
+- La ficha de cada carro usa un cuadro liviano y lo carga cuando hace falta (`loading="lazy"`). Tocar una ficha abre el visor de ese carro, con el nombre, el código y el precio en la barra de abajo cuando existen. Solo hay un visor a la vez; Volver (o atrás del teléfono) lo cierra y suelta las fotos.
+- Si la subasta ya cerró, se ve la fecha de cierre y el botón **Ver subastas activas**.
 - Si el cliente no existe o está apagado, el mismo texto que el visor: “Vista 360 no disponible”. No se cargan fotos.
 - Si el id no existe, “No encontramos esta subasta”.
 

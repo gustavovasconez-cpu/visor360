@@ -11,17 +11,25 @@
   var casaEl = document.getElementById("casa");
   var tituloEl = document.getElementById("titulo");
   var cuandoEl = document.getElementById("cuando");
+  var cierraEl = document.getElementById("cierra");
+  var buscarLabel = document.querySelector(".buscar");
+  var buscarEl = document.getElementById("buscar");
   var mensajeEl = document.getElementById("mensaje");
+  var salidaEl = document.getElementById("salida");
+  var salidaFecha = document.getElementById("salida-fecha");
+  var salidaLink = document.getElementById("salida-link");
+  var vacioEl = document.getElementById("vacio");
   var gridEl = document.getElementById("grid");
   var modalEl = document.getElementById("modal");
   var volverBtn = document.getElementById("volver");
   var modalTitulo = document.getElementById("modal-titulo");
-  var modalMeta = document.getElementById("modal-meta");
   var visorEl = document.getElementById("visor");
 
   var clientId = "";
   var abierto = false;
   var origen = null;
+  var indice = [];
+  var manifiestos = {};
   var MENSAJE_NO = "No encontramos esta subasta. Revisa el enlace o pide uno nuevo.";
 
   if (!/^[A-Za-z0-9_-]+$/.test(subastaId)) {
@@ -31,8 +39,8 @@
 
   // El índice dice qué archivos existen, para no pedir uno que no está.
   fetchJson("../subastas/index.json").then(function (indexRes) {
-    var list = indexRes.ok && Array.isArray(indexRes.data) ? indexRes.data : null;
-    if (list && !listaTiene(list, subastaId)) {
+    indice = indexRes.ok && Array.isArray(indexRes.data) ? indexRes.data : [];
+    if (indexRes.ok && !listaTiene(indice, subastaId)) {
       estado(MENSAJE_NO, true);
       return null;
     }
@@ -61,18 +69,31 @@
     }
     clientId = auction.client;
     pintarMarca(client);
-    tituloEl.textContent = auction.title || "Subasta";
-    document.title = (auction.title || "Subasta") + " — Visor 360";
+    var nombre = auction.title || "Subasta";
+    tituloEl.textContent = nombre;
+    document.title = nombre + " — Visor 360";
+    setMeta("og:title", document.title);
     pintarCuando(auction);
     if (yaCerro(auction.cierre)) {
       mensajeEl.textContent = "Esta subasta ya terminó";
       mensajeEl.hidden = false;
+      salidaFecha.textContent = "Cerró el " + formatoFecha(auction.cierre);
+      var otra = otraActiva(auction.client);
+      salidaLink.href = otra ? "?subasta=" + encodeURIComponent(otra) : "../";
+      salidaEl.hidden = false;
+      document.body.classList.add("cerrada");
       return;
     }
-    pintarGrid(auction.cars);
+    pintarChip(auction.cierre);
+    buscarLabel.hidden = false;
+    return precargarManifiestos(auction.cars).then(function () {
+      pintarGrid(auction.cars);
+    });
   }).catch(function () {
     estado(MENSAJE_NO, true);
   });
+
+  buscarEl.addEventListener("input", filtrar);
 
   volverBtn.addEventListener("click", pedirCierre);
   modalEl.addEventListener("click", function (event) {
@@ -115,13 +136,23 @@
     if (centrar) document.body.classList.add("centrado");
   }
 
+  function setMeta(prop, content) {
+    var el = document.querySelector('meta[property="' + prop + '"]');
+    if (!el) return;
+    el.setAttribute("content", content);
+  }
+
   function pintarMarca(client) {
     var name = client.name || "";
     casaEl.textContent = name;
     if (name) logoEl.alt = "";
     var accent = client.accent || "";
     if (/^#[0-9a-fA-F]{3,8}$/.test(accent)) {
-      document.documentElement.style.setProperty("--accent", accent);
+      var colores = coloresDeAcento(accent);
+      var root = document.documentElement;
+      root.style.setProperty("--accent", accent);
+      root.style.setProperty("--on-accent", colores.texto);
+      root.style.setProperty("--focus", colores.foco);
       var theme = document.querySelector('meta[name="theme-color"]');
       if (theme) theme.setAttribute("content", accent);
     }
@@ -164,20 +195,92 @@
     return Date.now() > fin.getTime();
   }
 
+  function miles(n) {
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+
   function textoPrecio(value) {
     if (value === null || value === undefined || String(value).trim() === "") return "";
-    if (typeof value === "number" && isFinite(value)) {
-      return "$ " + value.toLocaleString("es-EC");
-    }
+    if (typeof value === "number" && isFinite(value)) return "$ " + miles(value);
     var text = String(value).trim();
-    if (/^\d+([.,]\d+)?$/.test(text)) {
-      var n = Number(text.replace(",", "."));
-      if (isFinite(n)) return "$ " + n.toLocaleString("es-EC");
-    }
+    if (/^\d+$/.test(text)) return "$ " + miles(Number(text));
     return text;
   }
 
-  function posterUrl(car, width) {
+  function otraActiva(client) {
+    for (var i = 0; i < indice.length; i++) {
+      var item = indice[i];
+      if (!item || item.id === subastaId || item.picker === false) continue;
+      if (item.client === client) return item.id;
+    }
+    return "";
+  }
+
+  function pintarChip(cierre) {
+    var texto = textoCierre(cierre);
+    if (!texto) return;
+    cierraEl.textContent = texto;
+    cierraEl.hidden = false;
+  }
+
+  function textoCierre(cierre) {
+    var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(cierre || ""));
+    if (!match) return "";
+    var fin = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    var hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    fin.setHours(0, 0, 0, 0);
+    var dias = Math.round((fin.getTime() - hoy.getTime()) / 86400000);
+    if (dias < 0) return "";
+    if (dias === 0) return "Cierra hoy";
+    if (dias === 1) return "Cierra en 1 día";
+    return "Cierra en " + dias + " días";
+  }
+
+  function precargarManifiestos(cars) {
+    var ids = [];
+    for (var i = 0; i < cars.length; i++) {
+      var id = cars[i] && cars[i].car;
+      if (id && ids.indexOf(id) === -1) ids.push(id);
+    }
+    return Promise.all(ids.map(function (id) {
+      return fetchJson("../cars/" + encodeURIComponent(id) + "/manifest.json").then(function (res) {
+        manifiestos[id] = res.ok ? res.data : null;
+      });
+    }));
+  }
+
+  function tieneInterior(car) {
+    var data = manifiestos[car];
+    return !!(data && data.views && data.views.interior && data.views.interior.count);
+  }
+
+  function normalizar(value) {
+    return String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function filtrar() {
+    var q = normalizar(buscarEl.value).trim();
+    var cards = gridEl.querySelectorAll(".card");
+    var visibles = 0;
+    for (var i = 0; i < cards.length; i++) {
+      var texto = cards[i].dataset.busca || "";
+      var show = !q || texto.indexOf(q) !== -1;
+      cards[i].classList.toggle("fuera", !show);
+      if (show) visibles += 1;
+    }
+    vacioEl.hidden = visibles !== 0;
+  }
+
+  function posterUrl(car) {
+    var data = manifiestos[car];
+    if (data && data.poster) {
+      return "../cars/" + encodeURIComponent(car) + "/" + String(data.poster).replace(/^\//, "");
+    }
+    return frameCero(car, "640");
+  }
+
+  function frameCero(car, width) {
     return "../cars/" + encodeURIComponent(car) + "/frames/" + width + "/000.webp";
   }
 
@@ -201,6 +304,11 @@
     var button = document.createElement("button");
     button.type = "button";
     button.className = "card";
+    button.dataset.busca = normalizar((item.title || "") + " " + (item.placa || "") + " " + (item.car || ""));
+
+    var insignia = document.createElement("span");
+    insignia.className = "insignia";
+    insignia.textContent = tieneInterior(item.car) ? "360° · Interior" : "360°";
 
     var poster = document.createElement("span");
     poster.className = "poster";
@@ -214,16 +322,27 @@
       img.loading = "lazy";
       img.fetchPriority = "low";
     }
-    img.src = posterUrl(item.car, "640");
+    img.src = posterUrl(item.car);
     img.addEventListener("error", function () {
       if (img.dataset.tried === "720") {
         img.remove();
         return;
       }
-      img.dataset.tried = "720";
-      img.src = posterUrl(item.car, "720");
+      if (img.dataset.tried === "640") {
+        img.dataset.tried = "720";
+        img.src = frameCero(item.car, "720");
+        return;
+      }
+      img.dataset.tried = "640";
+      img.src = frameCero(item.car, "640");
     });
     poster.appendChild(img);
+    if (item.note && /^ejemplo$/i.test(String(item.note).trim())) {
+      var pill = document.createElement("span");
+      pill.className = "ejemplo-pill";
+      pill.textContent = "EJEMPLO";
+      poster.appendChild(pill);
+    }
 
     var text = document.createElement("span");
     text.className = "card-text";
@@ -244,13 +363,14 @@
       precio.textContent = precioTxt;
       text.appendChild(precio);
     }
-    if (item.note) {
+    if (item.note && !/^ejemplo$/i.test(String(item.note).trim())) {
       var nota = document.createElement("span");
       nota.className = "nota";
       nota.textContent = String(item.note);
       text.appendChild(nota);
     }
 
+    button.appendChild(insignia);
     button.appendChild(poster);
     button.appendChild(text);
     button.addEventListener("click", function () {
@@ -261,19 +381,20 @@
 
   function abrir(item, button) {
     origen = button;
-    modalTitulo.textContent = item.title || item.car;
-    modalMeta.textContent = "";
-    if (item.placa) modalMeta.appendChild(metaSpan("", String(item.placa)));
-    var precioTxt = textoPrecio(item.precio);
-    if (precioTxt) modalMeta.appendChild(metaSpan("precio", precioTxt));
-    if (item.note) modalMeta.appendChild(metaSpan("", String(item.note)));
+    modalTitulo.textContent = item.title || "Vehículo";
 
     vaciarVisor();
     var frame = document.createElement("iframe");
-    frame.title = "Vista 360 de " + (item.title || item.car);
+    frame.title = "Vista 360 de " + (item.title || "vehículo");
     frame.setAttribute("allowfullscreen", "");
     frame.allow = "fullscreen";
-    frame.src = "../viewer/?car=" + encodeURIComponent(item.car) + "&client=" + encodeURIComponent(clientId);
+    var query = "car=" + encodeURIComponent(item.car) + "&client=" + encodeURIComponent(clientId) + "&auto=0";
+    if (item.title) query += "&titulo=" + encodeURIComponent(item.title);
+    if (item.placa) query += "&placa=" + encodeURIComponent(item.placa);
+    if (item.precio !== null && item.precio !== undefined && String(item.precio).trim() !== "") {
+      query += "&precio=" + encodeURIComponent(item.precio);
+    }
+    frame.src = "../viewer/?" + query;
     visorEl.appendChild(frame);
 
     modalEl.hidden = false;
@@ -281,13 +402,6 @@
     if (!abierto) history.pushState({ galeria: "visor" }, "");
     abierto = true;
     volverBtn.focus();
-  }
-
-  function metaSpan(className, text) {
-    var span = document.createElement("span");
-    if (className) span.className = className;
-    span.textContent = text;
-    return span;
   }
 
   function pedirCierre() {

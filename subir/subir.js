@@ -1,20 +1,23 @@
 (function () {
-  var nombres = ["grabar", "cliente", "guia"];
+  var nombres = ["antes", "grabar", "cliente", "compartir"];
   var tabs = [
+    document.getElementById("tab-antes"),
     document.getElementById("tab-grabar"),
     document.getElementById("tab-cliente"),
-    document.getElementById("tab-guia"),
+    document.getElementById("tab-compartir"),
   ];
   var panels = [
+    document.getElementById("panel-antes"),
     document.getElementById("panel-grabar"),
     document.getElementById("panel-cliente"),
-    document.getElementById("panel-guia"),
+    document.getElementById("panel-compartir"),
   ];
   var tablist = document.querySelector(".tabbar");
   var actual = tabDesdeHash();
 
   function tabDesdeHash() {
     var h = (location.hash || "").replace("#", "");
+    if (h === "guia") return "antes";
     return nombres.indexOf(h) === -1 ? "grabar" : h;
   }
 
@@ -27,7 +30,14 @@
       tabs[i].tabIndex = on ? 0 : -1;
       panels[i].tabIndex = on ? 0 : -1;
     }
+    if (nombre === "cliente") cargarCliente();
     window.scrollTo(0, 0);
+  }
+
+  function cargarCliente() {
+    var frame = document.querySelector("#panel-cliente iframe");
+    if (!frame || frame.getAttribute("src")) return;
+    frame.src = frame.getAttribute("data-src");
   }
 
   function ir(nombre) {
@@ -85,18 +95,16 @@
   var errorEl = document.getElementById("error");
   var resultado = document.getElementById("resultado");
   var nota = document.getElementById("resultado-nota");
-  var visor = document.getElementById("visor");
   var copiarBtn = document.getElementById("copiar");
   var codigoEl = document.getElementById("codigo");
   var otroBtn = document.getElementById("otro");
-  var copiarDemoBtn = document.getElementById("copiar-demo");
-  var codigoDemoEl = document.getElementById("codigo-demo");
   var bloqueGaleria = document.getElementById("bloque-galeria");
   var galeriaNota = document.getElementById("galeria-nota");
   var codigoGaleriaEl = document.getElementById("codigo-galeria");
   var copiarGaleriaBtn = document.getElementById("copiar-galeria");
   var qrTexto = document.getElementById("qr-texto");
 
+  var titulosSubasta = {};
   var archivo = null;
   var objectUrl = "";
   var enlaceVisor = "";
@@ -125,9 +133,11 @@
       for (var i = 0; i < lista.length; i++) {
         var item = lista[i];
         if (!item || !item.id || item.picker === false) continue;
+        titulosSubasta[item.id] = item.title || "";
         var opt = document.createElement("option");
-        opt.value = item.id;
-        if (item.title) opt.label = item.title;
+        opt.value = item.title || item.id;
+        opt.label = item.title || item.id;
+        opt.dataset.id = item.id;
         datalist.appendChild(opt);
       }
     })
@@ -138,22 +148,20 @@
   }
 
   var demoUrl = absoluteViewer("fortuner", DEFAULT_CLIENT);
-  var demoCodigo = unaLinea(demoUrl);
-  codigoDemoEl.textContent = demoCodigo;
-  prepararCompartir(document.getElementById("share-demo"), function () {
-    return demoUrl;
-  }, mensajeWhatsApp);
-  prepararCompartir(resultado, function () {
+  enlaceVisor = demoUrl;
+  codigoEmbed = unaLinea(demoUrl);
+  codigoEl.textContent = codigoEmbed;
+  prepararCompartir(document.getElementById("share-carro"), function () {
     return enlaceVisor;
   }, mensajeWhatsApp);
   prepararCompartir(document.getElementById("share-galeria"), function () {
     return enlaceGaleria;
   }, mensajeGaleria);
 
-  copiarDemoBtn.addEventListener("click", function () {
-    copyText(demoCodigo).then(function () {
-      confirmar(copiarDemoBtn, "Copiado ✓", "Copiar código");
-    });
+  precioEl.addEventListener("input", function () {
+    var digits = precioEl.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+    precioEl.dataset.limpio = digits;
+    precioEl.value = digits ? miles(digits) : "";
   });
 
   grabarBtn.addEventListener("click", function () {
@@ -232,7 +240,7 @@
     if (!carId || !archivo) return;
     var subasta = subastaLista();
     if (subasta === null) return;
-    var precio = (precioEl.value || "").trim();
+    var precio = precioEl.dataset.limpio || "";
     enviarBtn.disabled = true;
     grabarBtn.disabled = true;
     elegirBtn.disabled = true;
@@ -245,7 +253,7 @@
       carId: carId,
       clientId: DEFAULT_CLIENT,
       placa: carId,
-      precio: precio,
+      precio: precio ? Number(precio) : "",
       subasta: subasta,
       onProgress: function (fraction) {
         var pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
@@ -273,10 +281,8 @@
     enlaceVisor = absoluteViewer(carId, clientId);
     codigoEmbed = unaLinea(enlaceVisor);
     codigoEl.textContent = codigoEmbed;
-    visor.src = previewViewer(carId, clientId);
     var extra = [];
-    if (precio) extra.push("Precio: " + precio);
-    if (subasta) extra.push("Subasta: " + subasta);
+    if (precio) extra.push("Precio: $ " + miles(precio));
     var detalle = extra.length ? " " + extra.join(". ") + "." : "";
     if (result.demo) {
       nota.textContent =
@@ -284,16 +290,17 @@
         placaEscrita +
         ")." +
         detalle +
-        " El código de abajo ya se puede pegar y abre ese ejemplo.";
+        " El enlace de abajo abre ese ejemplo.";
     } else {
-      nota.textContent =
-        "Copia el código y pégalo en la ficha del carro, o comparte el enlace." + detalle;
+      nota.textContent = "Comparte el enlace o copia el código para la ficha." + detalle;
     }
     if (subasta) {
+      var nombreSubasta = nombreDeSubasta(subasta);
       enlaceGaleria = absoluteGallery(subasta);
       codigoGaleria = unaLineaGaleria(enlaceGaleria);
       codigoGaleriaEl.textContent = codigoGaleria;
-      galeriaNota.textContent = "Un código para todos los carros de " + subasta + ".";
+      document.getElementById("galeria-titulo").textContent = nombreSubasta;
+      galeriaNota.textContent = "Un enlace para todos los carros de " + nombreSubasta + ".";
       bloqueGaleria.hidden = false;
       if (document.getElementById("share-galeria")._refrescar) {
         document.getElementById("share-galeria")._refrescar();
@@ -305,13 +312,35 @@
     }
     previo.hidden = true;
     resultado.hidden = false;
-    if (resultado._refrescar) resultado._refrescar();
-    resultado.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (document.getElementById("share-carro")._refrescar) {
+      document.getElementById("share-carro")._refrescar();
+    }
+    ir("compartir");
+  }
+
+  function miles(valor) {
+    return String(valor).replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+
+  function nombreDeSubasta(id) {
+    if (titulosSubasta[id]) return titulosSubasta[id];
+    var escrito = (subastaEl.value || "").trim();
+    if (escrito && slugSubasta(escrito) === id && escrito !== id) return escrito;
+    return "la subasta";
   }
 
   function subastaLista() {
-    var id = slugSubasta(subastaEl.value);
-    if ((subastaEl.value || "").trim() && !id) {
+    var escrito = (subastaEl.value || "").trim();
+    if (!escrito) {
+      subastaError.hidden = true;
+      return "";
+    }
+    var idConocido = "";
+    Object.keys(titulosSubasta).forEach(function (id) {
+      if (titulosSubasta[id] === escrito || id === escrito) idConocido = id;
+    });
+    var id = idConocido || slugSubasta(escrito);
+    if (!id) {
       subastaError.hidden = false;
       subastaEl.focus();
       return null;
@@ -341,13 +370,6 @@
       "&client=" +
       encodeURIComponent(clientId)
     );
-  }
-
-  function previewViewer(carId, clientId) {
-    var query =
-      "car=" + encodeURIComponent(carId) + "&client=" + encodeURIComponent(clientId);
-    if (location.hostname.endsWith("github.io")) return absoluteViewer(carId, clientId);
-    return "../viewer/?" + query;
   }
 
   function unaLinea(url) {

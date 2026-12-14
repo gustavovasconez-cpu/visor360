@@ -11,11 +11,13 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="../fonts/fonts.css">
   <link rel="stylesheet" href="subir.css">
   <script>
     (function () {
       var h = (location.hash || "").replace("#", "");
-      if (h === "cliente" || h === "guia" || h === "grabar") {
+      if (h === "guia") h = "antes";
+      if (h === "antes" || h === "cliente" || h === "grabar" || h === "compartir") {
         document.documentElement.setAttribute("data-tab", h);
       }
     })();
@@ -28,9 +30,10 @@
   </header>
 
   <div class="tabbar" role="tablist" aria-label="Secciones" aria-orientation="horizontal">
+    <button type="button" id="tab-antes" role="tab" aria-controls="panel-antes" aria-selected="false" tabindex="-1">Antes</button>
     <button type="button" id="tab-grabar" role="tab" aria-controls="panel-grabar" aria-selected="true" tabindex="0">Grabar</button>
-    <button type="button" id="tab-cliente" role="tab" aria-controls="panel-cliente" aria-selected="false" tabindex="-1">Así lo ve el cliente</button>
-    <button type="button" id="tab-guia" role="tab" aria-controls="panel-guia" aria-selected="false" tabindex="-1">Guía de grabación</button>
+    <button type="button" id="tab-cliente" role="tab" aria-controls="panel-cliente" aria-selected="false" tabindex="-1">Cliente</button>
+    <button type="button" id="tab-compartir" role="tab" aria-controls="panel-compartir" aria-selected="false" tabindex="-1">Compartir</button>
   </div>
 
   <main class="pagina">
@@ -105,7 +108,10 @@
 
       <label class="campo" for="precio">
         <span>Precio (opcional)</span>
-        <input id="precio" type="text" inputmode="decimal" autocomplete="off" maxlength="40" placeholder="Ejemplo: 28500 o A consultar">
+        <span class="precio-caja">
+          <span class="prefijo" aria-hidden="true">$</span>
+          <input id="precio" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="28.500">
+        </span>
       </label>
       <label class="campo" for="subasta">
         <span>Subasta (opcional)</span>
@@ -134,28 +140,9 @@
       </section>
 
       <section id="resultado" class="resultado" hidden>
-        <h2 id="resultado-titulo">Listo para pegar</h2>
-        <p id="resultado-nota"></p>
-        <iframe id="visor" class="visor-resultado" title="Vista 360" allowfullscreen></iframe>
-        <pre id="codigo" class="codigo"></pre>
-        <div class="pila">
-          <button id="copiar" class="boton" type="button">Copiar código</button>
-          <a class="boton secundario" data-wa href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
-          <button type="button" class="boton secundario" data-copy-link>Copiar enlace</button>
-          <button type="button" class="boton secundario" data-qr>Código QR</button>
-          <button id="otro" class="boton secundario" type="button">Subir otro carro</button>
-        </div>
-        <div id="bloque-galeria" class="bloque-galeria" hidden>
-          <h2>Galería de la subasta</h2>
-          <p id="galeria-nota" class="lead"></p>
-          <pre id="codigo-galeria" class="codigo"></pre>
-          <div class="pila" id="share-galeria">
-            <button id="copiar-galeria" class="boton" type="button">Copiar código</button>
-            <a class="boton secundario" data-wa href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
-            <button type="button" class="boton secundario" data-copy-link>Copiar enlace</button>
-            <button type="button" class="boton secundario" data-qr>Código QR</button>
-          </div>
-        </div>
+        <h2>Listo</h2>
+        <p>El enlace quedó en Compartir.</p>
+        <button id="otro" class="boton secundario" type="button">Subir otro carro</button>
       </section>
     </section>
 
@@ -165,25 +152,47 @@
       <div class="cliente">
         <div>
           <div class="marco">
-            <iframe src="../viewer/?car=fortuner&amp;client=demo" title="Vista 360 de ejemplo" allowfullscreen></iframe>
+            <iframe data-src="../viewer/?car=fortuner&amp;client=demo" title="Vista 360 de ejemplo" allowfullscreen></iframe>
           </div>
           <p class="marco-nota">En el teléfono del comprador</p>
         </div>
         <div>
-          <h2>Código para la ficha</h2>
-          <p class="lead">Pégalo en la página del concesionario, o envía el enlace.</p>
-          <pre id="codigo-demo" class="codigo"></pre>
-          <div class="pila" id="share-demo">
-            <button id="copiar-demo" class="boton" type="button">Copiar código</button>
-            <a class="boton secundario" data-wa href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
-            <button type="button" class="boton secundario" data-copy-link>Copiar enlace</button>
-            <button type="button" class="boton secundario" data-qr>Código QR</button>
-          </div>
+          <h2>Lo que puede hacer</h2>
+          <p class="lead">Girar el exterior, ver el techo y entrar al interior cuando el carro los tiene. El enlace para enviarlo está en Compartir.</p>
         </div>
       </div>
     </section>
 
-    <section id="panel-guia" class="panel" role="tabpanel" aria-labelledby="tab-guia" tabindex="-1">
+    <section id="panel-compartir" class="panel" role="tabpanel" aria-labelledby="tab-compartir" tabindex="-1">
+      <h2>Compartir</h2>
+      <p id="resultado-nota" class="lead">Este enlace abre el ejemplo. Cuando subas un video, aquí queda el de ese carro.</p>
+      <div class="pila" id="share-carro">
+        <a class="boton" data-wa href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
+        <button type="button" class="boton secundario" data-copy-link>Copiar enlace</button>
+        <button type="button" class="boton secundario" data-qr>Código QR</button>
+      </div>
+      <details class="para-web">
+        <summary>Para la página web del cliente</summary>
+        <pre id="codigo" class="codigo"></pre>
+        <button id="copiar" class="boton secundario" type="button">Copiar código</button>
+      </details>
+      <div id="bloque-galeria" class="bloque-galeria" hidden>
+        <h2 id="galeria-titulo">Galería</h2>
+        <p id="galeria-nota" class="lead"></p>
+        <div class="pila" id="share-galeria">
+          <a class="boton" data-wa href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
+          <button type="button" class="boton secundario" data-copy-link>Copiar enlace</button>
+          <button type="button" class="boton secundario" data-qr>Código QR</button>
+        </div>
+        <details class="para-web">
+          <summary>Para la página web del cliente</summary>
+          <pre id="codigo-galeria" class="codigo"></pre>
+          <button id="copiar-galeria" class="boton secundario" type="button">Copiar código</button>
+        </details>
+      </div>
+    </section>
+
+    <section id="panel-antes" class="panel" role="tabpanel" aria-labelledby="tab-antes" tabindex="-1">
       <h2>Cómo grabar la vuelta</h2>
       <p class="lead">Un video corto, a pulso, alcanza. El visor se arma con los cuadros de esa vuelta.</p>
       <div id="guia-esquema"></div>
@@ -203,6 +212,14 @@
           <p><strong>Unos 2–3 metros</strong><span>La misma distancia todo el tiempo. No te acerques al terminar.</span></p>
         </li>
       </ol>
+
+      <h2>Las tres vueltas</h2>
+      <p class="lead">Exterior, techo e interior son videos distintos. Los tres empiezan de frente y giran para el mismo lado.</p>
+      <ul class="lista">
+        <li><strong>Exterior.</strong> Teléfono a la altura de la ventana, a unos 2–3 metros.</li>
+        <li><strong>Techo.</strong> Un palo de 2,5–3 metros. El teléfono mira unos 30° hacia abajo, para que se vean el techo y el capó. El mismo círculo y el mismo sentido.</li>
+        <li><strong>Interior.</strong> Desde el centro del carro, en horizontal. Empieza mirando el tablero y da la vuelta. No hace falta caminar desde afuera hacia adentro: es otro video.</li>
+      </ul>
 
       <h2>Detalles que ayudan</h2>
       <ul class="lista">

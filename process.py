@@ -1,10 +1,28 @@
 #!/usr/bin/env python3
-"""Extract a looping 360° frame set from a walk-around video.
+"""Extract looping 360° frame sets from up to three videos of one car.
 
-FFmpeg decodes and encodes. Numpy estimates the spin: where the lap closes,
-how far the camera has walked (horizontal phase correlation), which neighbor
-is sharpest, and a light shake correction. With --mask-plates it also covers
-the middle characters of a plate it can see. Masking is off unless you ask.
+Views, each optional:
+  exterior  walk around the car, camera at window height
+  techo     a second lap from a pole about 2.5–3 m high, phone tilted ~30° down
+  interior  a horizontal spin from the center of the cabin, starting at the dash
+
+All three laps start facing the front and turn the same way. They are separate
+videos. FFmpeg decodes and encodes. Numpy estimates the spin. With --mask-plates
+it also covers the middle characters of a plate it can see. Masking is off
+unless you ask.
+
+The old command still works and only builds the exterior:
+
+    python3 process.py video.mp4 cars/mi-carro
+
+Three videos:
+
+    python3 process.py cars/mi-carro --exterior vuelta.mp4 --techo techo.mp4 --interior cabina.mp4
+
+Until the roof and interior videos exist, this builds labeled stand-ins from
+the exterior frames:
+
+    python3 process.py cars/mi-carro --placeholders
 """
 
 from __future__ import annotations
@@ -812,56 +830,114 @@ def closure_scores(gray, start_i, indexes):
     return step, end
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(
-        description="Extract a looping 360° frame set from a walk-around video."
-    )
-    parser.add_argument("input", type=Path, help="Source video")
-    parser.add_argument("output", type=Path, help="Output folder (e.g. cars/fortuner)")
-    parser.add_argument("--frames", type=int, default=36, help="Number of frames (default 36)")
-    parser.add_argument("--start", type=float, default=None, help="Loop start in seconds")
-    parser.add_argument("--end", type=float, default=None, help="Loop end in seconds (exclusive)")
-    parser.add_argument(
-        "--width",
-        type=int,
-        default=1280,
-        help="Desktop frame width in pixels (capped to the source width)",
-    )
-    parser.add_argument(
-        "--mobile-width",
-        type=int,
-        default=640,
-        help="Mobile frame width in pixels (default 640)",
-    )
-    parser.add_argument("--quality", type=int, default=80, help="WebP quality 0-100 (default 80)")
-    parser.add_argument(
-        "--mask-plates",
-        action="store_true",
-        help="Cover the middle characters of each plate. Off by default.",
-    )
-    args = parser.parse_args(argv)
+def font_bold():
+    candidatos = [
+        Path("/usr/share/fonts/truetype/macos/Inter-Bold.ttf"),
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        Path("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
+    ]
+    for path in candidatos:
+        if path.is_file():
+            return path
+    raise RuntimeError("No bold font found for the EJEMPLO label")
 
-    if not args.input.is_file():
-        sys.exit(f"Input video not found: {args.input}")
-    if args.frames < 2:
-        sys.exit("--frames must be at least 2")
-    if not (0 < args.quality <= 100):
-        sys.exit("--quality must be between 1 and 100")
-    for bin_name in ("ffmpeg", "ffprobe"):
-        if shutil.which(bin_name) is None:
-            sys.exit(f"{bin_name} is not on PATH")
 
-    duration, src_w, src_h, rotation = ffprobe_video(args.input)
+def bytes_cada_tres(folder, count):
+    total = 0
+    n = 0
+    for i in range(0, count, 3):
+        path = Path(folder) / f"{i:03d}.webp"
+        if path.is_file():
+            total += path.stat().st_size
+            n += 1
+    return total, n
+
+
+def estampar_ejemplo(png_path, font):
+    """Burn a visible EJEMPLO label into one PNG. Used for stand-in frames."""
+    stamped = png_path.with_name(png_path.stem + "-ej.png")
+    run(
+        [
+            "ffmpeg",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(png_path),
+            "-vf",
+            (
+                f"drawtext=fontfile='{font}':text='EJEMPLO':fontsize=36:"
+                "fontcolor=white:box=1:boxcolor=0x111827@0.82:boxborderw=10:"
+                "x=w-tw-28:y=28"
+            ),
+            str(stamped),
+        ],
+        capture=True,
+    )
+    stamped.replace(png_path)
+
+
+def escribir_poster(src_webp, dest):
+    """A light stand-in, about 25 KB, shown before the real frames arrive."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    for quality in (30, 26, 22, 18, 14, 10):
+        encode_webp(src_webp, dest, quality, width=360)
+        if dest.stat().st_size <= 26 * 1024:
+            break
+    width, height = image_size(dest)
+    return width, height, dest.stat().st_size
+
+
+def aligerar_movil(desk_dir, mobile_dir, mobile_w, count):
+    """Re-encode the small set until the first 12 frames stay under 600 KB.
+
+    The first pass is every 3rd frame. Desktop files are left as they are.
+    If both sets are the same folder, this only prints a note.
+    """
+    paso, _ = bytes_cada_tres(mobile_dir, count)
+    limite = 600 * 1024
+    if paso <= limite:
+        print(f"First pass: {paso / 1024:.0f} KB (under 600 KB)")
+        return
+    if Path(desk_dir) == Path(mobile_dir):
+        print(
+            f"Note: first pass is {paso / 1024:.0f} KB. "
+            "Lower --quality so the first 12 frames stay under 600 KB."
+        )
+        return
+    print(f"First pass is {paso / 1024:.0f} KB. Making the mobile set lighter…")
+    for quality in (60, 52, 46, 40, 34):
+        for i in range(count):
+            encode_webp(desk_dir / f"{i:03d}.webp", mobile_dir / f"{i:03d}.webp", quality, width=mobile_w)
+        paso, _ = bytes_cada_tres(mobile_dir, count)
+        print(f"  quality {quality}: first pass {paso / 1024:.0f} KB")
+        if paso <= limite:
+            return
+
+
+def cargar_manifiesto(path):
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def guardar_manifiesto(path, data):
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def construir_vista(video, dest_dir, args, ejemplo):
+    """One video → one frame folder. Returns the view entry for manifest.json."""
+    duration, src_w, src_h, rotation = ffprobe_video(video)
     rot = rotation_filter(rotation)
     rot_w, rot_h = rotated_size(src_w, src_h, rotation)
     print(
-        f"Source: {args.input}  {src_w}x{src_h}  rotation={rotation:g}°  "
+        f"Source: {video}  {src_w}x{src_h}  rotation={rotation:g}°  "
         f"display={rot_w}x{rot_h}  duration={duration:.3f}s"
     )
 
     print("Reading frames for the spin estimate…")
-    times, gray = load_analysis(args.input, rot, ANALYSIS_FPS, ANALYSIS_WIDTH)
-    # Shifts on the car band, not the sky.
+    times, gray = load_analysis(video, rot, ANALYSIS_FPS, ANALYSIS_WIDTH)
     y0, y1 = int(gray.shape[1] * 0.30), int(gray.shape[1] * 0.85)
     x0, x1 = int(gray.shape[2] * 0.05), int(gray.shape[2] * 0.95)
     dx, dy = phase_shifts(gray[:, y0:y1, x0:x1])
@@ -892,7 +968,6 @@ def main(argv=None):
     )
 
     jx, jy = jitter_at(dx, dy, indexes)
-    # Analysis pixels → full-frame pixels. Cap the slide at the crop margin.
     scale_x = rot_w / float(x1 - x0)
     scale_y = rot_h / float(y1 - y0)
     margin = 0.03
@@ -911,16 +986,15 @@ def main(argv=None):
         print(f"Note: --width {args.width} is larger than the source ({rot_w}); not upscaling.")
     print(f"Sizes: desktop {desk_w}px, mobile {mobile_w}px, quality {args.quality}")
 
-    out = args.output
-    frames_root = out / "frames"
-    if frames_root.exists():
-        shutil.rmtree(frames_root)
-    desk_dir = frames_root / str(desk_w)
-    mobile_dir = frames_root / str(mobile_w)
+    if dest_dir.exists():
+        shutil.rmtree(dest_dir)
+    desk_dir = dest_dir / str(desk_w)
+    mobile_dir = dest_dir / str(mobile_w)
     desk_dir.mkdir(parents=True, exist_ok=True)
     if mobile_w != desk_w:
         mobile_dir.mkdir(parents=True, exist_ok=True)
 
+    font = font_bold() if ejemplo else None
     with tempfile.TemporaryDirectory(prefix="visor360-frame-") as tmp:
         tmp = Path(tmp)
         png = tmp / "frame.png"
@@ -928,13 +1002,15 @@ def main(argv=None):
         for i, idx in enumerate(indexes):
             t = float(times[idx])
             crop = crop_box(rot_w, rot_h, float(shift_x[i]), float(shift_y[i]), margin)
-            extract_png(args.input, t, png, rot, desk_w, crop)
+            extract_png(video, t, png, rot, desk_w, crop)
             masked = 0
             if args.mask_plates:
                 rgb = load_rgb(png)
                 if mask_plate(rgb):
                     save_rgb(png, rgb)
                     masked = 1
+            if font is not None:
+                estampar_ejemplo(png, font)
             desk_path = desk_dir / f"{i:03d}.webp"
             encode_webp(png, desk_path, args.quality)
             if desk_h is None:
@@ -948,6 +1024,14 @@ def main(argv=None):
                 mobile_h = desk_h
             print(f"  frame {i + 1:>3}/{args.frames}  t={t:6.3f}s  mask={masked}")
 
+    if mobile_w != desk_w:
+        aligerar_movil(desk_dir, mobile_dir, mobile_w, args.frames)
+    else:
+        paso, _ = bytes_cada_tres(desk_dir, args.frames)
+        print(f"First pass: {paso / 1024:.0f} KB")
+        if paso > 600 * 1024:
+            print("Note: lower --quality so the first 12 frames stay under 600 KB.")
+
     sizes = []
     for width, height, folder in (
         (desk_w, desk_h, desk_dir),
@@ -955,33 +1039,376 @@ def main(argv=None):
     ):
         if any(entry["width"] == width for entry in sizes):
             continue
+        rel = folder.relative_to(dest_dir.parent).as_posix()
         sizes.append(
             {
                 "width": width,
                 "height": height,
-                "dir": f"frames/{width}",
-                "pattern": f"frames/{width}/{{index:03d}}.webp",
+                "dir": rel,
+                "pattern": rel + "/{index:03d}.webp",
                 "bytes": dir_bytes(folder),
             }
         )
 
-    manifest = {
-        "id": out.name,
+    poster_path = dest_dir.parent / "poster.webp" if dest_dir.name == "frames" else dest_dir / "poster.webp"
+    poster_w, poster_h, poster_b = escribir_poster(desk_dir / "000.webp", poster_path)
+    print(f"Poster: {poster_w}x{poster_h}, {poster_b / 1024:.1f} KB")
+    return {
         "count": args.frames,
+        "ejemplo": bool(ejemplo),
         "start": round(float(times[indexes[0]]), 3),
         "end": round(float(end), 3),
         "loop": how,
         "sampling": sampling,
+        "poster": poster_path.relative_to(dest_dir.parent).as_posix(),
+        "posterWidth": poster_w,
+        "posterHeight": poster_h,
         "sizes": sizes,
-        "filePattern": "frames/{width}/{index:03d}.webp",
-        "maskPlates": bool(args.mask_plates),
+        "_poster_path": poster_path,
+        "_car_root_hint": dest_dir.parent if dest_dir.name == "frames" else dest_dir.parent,
     }
-    manifest_path = out / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+
+def _zona_interior(index, count):
+    """Index 0 faces the dashboard. The ring turns the same way as the exterior."""
+    t = (index % count) / float(count)
+    if t < 0.125 or t >= 0.875:
+        return "Tablero"
+    if t < 0.375:
+        return "Lateral derecho"
+    if t < 0.625:
+        return "Atrás"
+    return "Lateral izquierdo"
+
+
+def _disco(img, cx, cy, radio, color, hueco=0):
+    alto, ancho, _ = img.shape
+    y0, y1 = max(0, cy - radio), min(alto, cy + radio + 1)
+    x0, x1 = max(0, cx - radio), min(ancho, cx + radio + 1)
+    if y1 <= y0 or x1 <= x0:
+        return
+    yy, xx = np.ogrid[y0:y1, x0:x1]
+    d2 = (yy - cy) ** 2 + (xx - cx) ** 2
+    mask = d2 <= radio * radio
+    if hueco:
+        mask = mask & (d2 >= hueco * hueco)
+    img[y0:y1, x0:x1][mask] = color
+
+
+def pintar_interior(index, count, width, height):
+    """A simple cabin drawing so the interior button can be shown before a real video."""
+    img = np.zeros((height, width, 3), dtype=np.uint8)
+    img[:, :] = (32, 36, 42)
+    img[: int(height * 0.14), :] = (20, 22, 26)
+    zona = _zona_interior(index, count)
+    if zona == "Tablero":
+        img[int(height * 0.18) : int(height * 0.50), int(width * 0.10) : int(width * 0.90)] = (176, 198, 206)
+        img[int(height * 0.34) : int(height * 0.36), int(width * 0.10) : int(width * 0.90)] = (96, 132, 112)
+        img[int(height * 0.58) : int(height * 0.90), int(width * 0.05) : int(width * 0.95)] = (46, 48, 54)
+        _disco(img, width // 2, int(height * 0.76), int(width * 0.16), (214, 216, 220), int(width * 0.07))
+        _disco(img, width // 2, int(height * 0.76), int(width * 0.035), (46, 48, 54))
+    elif zona == "Atrás":
+        img[int(height * 0.16) : int(height * 0.48), int(width * 0.12) : int(width * 0.88)] = (120, 138, 150)
+        img[int(height * 0.50) : int(height * 0.78), int(width * 0.16) : int(width * 0.42)] = (62, 66, 74)
+        img[int(height * 0.50) : int(height * 0.78), int(width * 0.58) : int(width * 0.84)] = (62, 66, 74)
+        _disco(img, int(width * 0.29), int(height * 0.50), int(width * 0.10), (78, 82, 90))
+        _disco(img, int(width * 0.71), int(height * 0.50), int(width * 0.10), (78, 82, 90))
+    else:
+        img[int(height * 0.20) : int(height * 0.55), int(width * 0.08) : int(width * 0.92)] = (160, 190, 204)
+        img[int(height * 0.58) : int(height * 0.92), int(width * 0.08) : int(width * 0.92)] = (54, 56, 62)
+        img[int(height * 0.70) : int(height * 0.74), int(width * 0.40) : int(width * 0.62)] = (180, 184, 190)
+    return img, zona
+
+
+def hacer_placeholders(car):
+    """Techo and interior stand-ins, clearly marked EJEMPLO, plus a lighter mobile exterior."""
+    manifest_path = car / "manifest.json"
+    manifest = cargar_manifiesto(manifest_path)
+    sizes = manifest.get("sizes") or []
+    if not sizes:
+        sys.exit(f"No exterior frames in {manifest_path}. Process the walk-around video first.")
+    sizes = sorted(sizes, key=lambda item: item["width"])
+    grande = sizes[-1]
+    count = int(manifest.get("count") or 36)
+    fuente = car / grande["dir"]
+    if not (fuente / "000.webp").is_file():
+        sys.exit(f"Missing exterior frames in {fuente}")
+
+    font = font_bold()
+    views = manifest.get("views") or {}
+    exterior = views.get("exterior") or {
+        "count": count,
+        "ejemplo": False,
+        "sampling": manifest.get("sampling"),
+        "sizes": manifest.get("sizes"),
+    }
+    if "poster" not in exterior:
+        poster = car / "poster.webp"
+        pw, ph, pb = escribir_poster(fuente / "000.webp", poster)
+        exterior["poster"] = "poster.webp"
+        exterior["posterWidth"] = pw
+        exterior["posterHeight"] = ph
+        print(f"Poster: {pw}x{ph}, {pb / 1024:.1f} KB")
+
+    # Lighten the smallest exterior set when the first 12 frames are heavy.
+    if len(sizes) >= 2:
+        chico = sizes[0]
+        aligerar_movil(car / grande["dir"], car / chico["dir"], chico["width"], count)
+        chico["bytes"] = dir_bytes(car / chico["dir"])
+        exterior["sizes"] = sizes
+
+    techo_dir = car / "techo" / "640"
+    if techo_dir.exists():
+        shutil.rmtree(techo_dir)
+    techo_dir.mkdir(parents=True)
+    filtro = (
+        "crop=iw:ih*0.48:0:ih*0.16,"
+        "scale=640:1138:force_original_aspect_ratio=increase,crop=640:1138,"
+        "eq=saturation=0.7:contrast=1.05,"
+        "colorchannelmixer=rr=0.90:gg=0.94:bb=1.06,"
+        f"drawtext=fontfile='{font}':text='EJEMPLO':fontsize=36:fontcolor=white:"
+        "box=1:boxcolor=0x111827@0.82:boxborderw=10:x=w-tw-28:y=28"
+    )
+    print("Techo stand-in (tinted from the exterior, marked EJEMPLO)…")
+    for i in range(count):
+        src = fuente / f"{i:03d}.webp"
+        dest = techo_dir / f"{i:03d}.webp"
+        run(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-i", str(src), "-vf", filtro, "-quality", "50", str(dest),
+            ],
+            capture=True,
+        )
+        if (i + 1) % 12 == 0:
+            print(f"  techo {i + 1}/{count}")
+    tw, th = image_size(techo_dir / "000.webp")
+    tpw, tph, tpb = escribir_poster(techo_dir / "000.webp", car / "techo" / "poster.webp")
+    techo_view = {
+        "count": count,
+        "ejemplo": True,
+        "poster": "techo/poster.webp",
+        "posterWidth": tpw,
+        "posterHeight": tph,
+        "sizes": [
+            {
+                "width": tw,
+                "height": th,
+                "dir": "techo/640",
+                "pattern": "techo/640/{index:03d}.webp",
+                "bytes": dir_bytes(techo_dir),
+            }
+        ],
+    }
+    print(f"  techo poster {tpw}x{tph}, {tpb / 1024:.1f} KB")
+
+    interior_dir = car / "interior" / "640"
+    if interior_dir.exists():
+        shutil.rmtree(interior_dir)
+    interior_dir.mkdir(parents=True)
+    print("Interior stand-in (drawn frames, marked EJEMPLO)…")
+    with tempfile.TemporaryDirectory(prefix="visor360-interior-") as tmp:
+        tmp = Path(tmp)
+        ppm = tmp / "frame.ppm"
+        for i in range(count):
+            rgb, zona = pintar_interior(i, count, 640, 1138)
+            height, width, _ = rgb.shape
+            header = f"P6\n{width} {height}\n255\n".encode("ascii")
+            ppm.write_bytes(header + rgb.tobytes())
+            etiqueta = tmp / "etiqueta.txt"
+            etiqueta.write_text(zona + "\n", encoding="utf-8")
+            dest = interior_dir / f"{i:03d}.webp"
+            run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-i", str(ppm),
+                    "-vf",
+                    (
+                        f"drawtext=fontfile='{font}':textfile='{etiqueta}':fontsize=42:"
+                        "fontcolor=white:x=(w-tw)/2:y=h*0.42,"
+                        f"drawtext=fontfile='{font}':text='EJEMPLO':fontsize=36:fontcolor=white:"
+                        "box=1:boxcolor=0x111827@0.82:boxborderw=10:x=w-tw-28:y=28"
+                    ),
+                    "-quality", "60",
+                    str(dest),
+                ],
+                capture=True,
+            )
+            if (i + 1) % 12 == 0:
+                print(f"  interior {i + 1}/{count}")
+    iw, ih = image_size(interior_dir / "000.webp")
+    ipw, iph, ipb = escribir_poster(interior_dir / "000.webp", car / "interior" / "poster.webp")
+    interior_view = {
+        "count": count,
+        "ejemplo": True,
+        "poster": "interior/poster.webp",
+        "posterWidth": ipw,
+        "posterHeight": iph,
+        "sizes": [
+            {
+                "width": iw,
+                "height": ih,
+                "dir": "interior/640",
+                "pattern": "interior/640/{index:03d}.webp",
+                "bytes": dir_bytes(interior_dir),
+            }
+        ],
+    }
+    print(f"  interior poster {ipw}x{iph}, {ipb / 1024:.1f} KB")
+
+    if "poster" not in exterior:
+        exterior["poster"] = "poster.webp"
+    views["exterior"] = {k: v for k, v in exterior.items() if not str(k).startswith("_")}
+    views["techo"] = techo_view
+    views["interior"] = interior_view
+    manifest["views"] = views
+    manifest["count"] = exterior.get("count", count)
+    manifest["sizes"] = exterior.get("sizes", manifest.get("sizes"))
+    if exterior.get("poster"):
+        manifest["poster"] = exterior["poster"]
+        manifest["posterWidth"] = exterior.get("posterWidth")
+        manifest["posterHeight"] = exterior.get("posterHeight")
+    guardar_manifiesto(manifest_path, manifest)
     print(f"Wrote {manifest_path}")
-    for entry in sizes:
-        mb = entry["bytes"] / (1024 * 1024)
-        print(f"  {entry['width']}x{entry['height']}: {args.frames} frames, {mb:.2f} MB")
+    for nombre, vista in (("techo", techo_view), ("interior", interior_view)):
+        paso, _ = bytes_cada_tres(car / vista["sizes"][0]["dir"], vista["count"])
+        print(f"  {nombre}: {vista['sizes'][0]['bytes'] / 1024:.0f} KB total, first pass {paso / 1024:.0f} KB")
+
+
+def aplicar_vista(manifest, nombre, vista, car):
+    poster = vista.pop("_poster_path")
+    car_root = vista.pop("_car_root_hint")
+    rel_poster = poster.relative_to(car).as_posix()
+    vista["poster"] = rel_poster
+    vista.pop("_car_root_hint", None)
+    clean = {k: v for k, v in vista.items() if not str(k).startswith("_")}
+    # Poster path above already relative to the car folder.
+    clean["poster"] = rel_poster
+    views = manifest.setdefault("views", {})
+    views[nombre] = clean
+    if nombre == "exterior":
+        manifest["count"] = clean["count"]
+        manifest["start"] = clean.get("start")
+        manifest["end"] = clean.get("end")
+        manifest["loop"] = clean.get("loop")
+        manifest["sampling"] = clean.get("sampling")
+        manifest["sizes"] = clean["sizes"]
+        manifest["filePattern"] = "frames/{width}/{index:03d}.webp"
+        manifest["poster"] = rel_poster
+        manifest["posterWidth"] = clean.get("posterWidth")
+        manifest["posterHeight"] = clean.get("posterHeight")
+    return manifest
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Extract up to three 360° frame sets (exterior, techo, interior) for one car."
+    )
+    parser.add_argument(
+        "paths",
+        nargs="*",
+        type=Path,
+        help="video output-folder   or just the output folder when using --exterior/--techo/--interior",
+    )
+    parser.add_argument("--frames", type=int, default=36, help="Number of frames (default 36)")
+    parser.add_argument("--start", type=float, default=None, help="Loop start in seconds")
+    parser.add_argument("--end", type=float, default=None, help="Loop end in seconds (exclusive)")
+    parser.add_argument(
+        "--width",
+        type=int,
+        default=1280,
+        help="Desktop frame width in pixels (capped to the source width)",
+    )
+    parser.add_argument(
+        "--mobile-width",
+        type=int,
+        default=960,
+        help="Mobile frame width in pixels (default 960, capped to the source)",
+    )
+    parser.add_argument("--quality", type=int, default=70, help="WebP quality 0-100 (default 70)")
+    parser.add_argument(
+        "--mask-plates",
+        action="store_true",
+        help="Cover the middle characters of each plate. Off by default.",
+    )
+    parser.add_argument("--exterior", type=Path, help="Walk-around video, camera at window height")
+    parser.add_argument("--techo", type=Path, help="Second lap from a 2.5–3 m pole, phone ~30° down")
+    parser.add_argument("--interior", type=Path, help="Horizontal spin from the cabin center, start at the dash")
+    parser.add_argument(
+        "--ejemplo",
+        action="store_true",
+        help="Stamp EJEMPLO on every frame (for a stand-in, not a real video)",
+    )
+    parser.add_argument(
+        "--placeholders",
+        action="store_true",
+        help="Build labeled techo and interior stand-ins from the exterior frames already in the folder",
+    )
+    args = parser.parse_args(argv)
+
+    if args.frames < 2:
+        sys.exit("--frames must be at least 2")
+    if not (0 < args.quality <= 100):
+        sys.exit("--quality must be between 1 and 100")
+    for bin_name in ("ffmpeg", "ffprobe"):
+        if shutil.which(bin_name) is None:
+            sys.exit(f"{bin_name} is not on PATH")
+
+    exterior = args.exterior
+    techo = args.techo
+    interior = args.interior
+    output = None
+    if len(args.paths) == 2 and not (exterior or techo or interior or args.placeholders):
+        exterior = args.paths[0]
+        output = args.paths[1]
+    elif len(args.paths) == 1 and (exterior or techo or interior or args.placeholders):
+        output = args.paths[0]
+    else:
+        sys.exit(
+            "Use:  python3 process.py video.mp4 cars/mi-carro\n"
+            "  or:  python3 process.py cars/mi-carro --exterior vuelta.mp4 --techo techo.mp4 --interior cabina.mp4\n"
+            "  or:  python3 process.py cars/mi-carro --placeholders"
+        )
+
+    if args.placeholders:
+        if not output.is_dir():
+            sys.exit(f"Car folder not found: {output}")
+        hacer_placeholders(output)
+        return
+
+    trabajos = []
+    if exterior:
+        trabajos.append(("exterior", exterior, output / "frames"))
+    if techo:
+        trabajos.append(("techo", techo, output / "techo"))
+    if interior:
+        trabajos.append(("interior", interior, output / "interior"))
+    if not trabajos:
+        sys.exit("No video given.")
+
+    for _nombre, video, _dest in trabajos:
+        if not video.is_file():
+            sys.exit(f"Input video not found: {video}")
+
+    output.mkdir(parents=True, exist_ok=True)
+    manifest_path = output / "manifest.json"
+    manifest = cargar_manifiesto(manifest_path)
+    manifest["id"] = output.name
+    manifest["maskPlates"] = bool(args.mask_plates) or bool(manifest.get("maskPlates"))
+
+    for nombre, video, dest in trabajos:
+        print(f"\n== {nombre} ==")
+        vista = construir_vista(video, dest, args, args.ejemplo)
+        aplicar_vista(manifest, nombre, vista, output)
+
+    guardar_manifiesto(manifest_path, manifest)
+    print(f"\nWrote {manifest_path}")
+    for nombre, vista in (manifest.get("views") or {}).items():
+        for entry in vista.get("sizes") or []:
+            print(
+                f"  {nombre} {entry['width']}x{entry['height']}: "
+                f"{entry['bytes'] / (1024 * 1024):.2f} MB  ({entry['dir']})"
+            )
 
 
 if __name__ == "__main__":
