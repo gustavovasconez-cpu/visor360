@@ -1,17 +1,18 @@
 /* Sistema visual de Visor 360. La app (subir/subir.css) usa los mismos valores. */
 
 :root {
-  --ink: #1c1916;
-  --muted: #5e574f;
-  --bg: #f3efe8;
-  --paper: #fffcf8;
-  --line: #e4dcd2;
+  --ink: #111827;
+  --muted: #4B5563;
+  --bg: #FFFFFF;
+  --paper: #FFFFFF;
+  --surface: #F3F4F6;
+  --line: #E5E7EB;
   --green: #14663f;
-  --green-soft: #e5f2eb;
+  --green-soft: #E5F2EB;
   --warn-bg: #fff4d6;
   --warn-ink: #5c4814;
   --danger: #8d2b2b;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: Inter, system-ui, sans-serif;
   --mono: ui-monospace, "Segoe UI Mono", Menlo, Consolas, monospace;
 }
 
@@ -25,13 +26,13 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 1.0625rem;
+  font-size: 16px;
   line-height: 1.5;
   border-top: 4px solid var(--green);
 }
 
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--green);
   outline-offset: 2px;
 }
 
@@ -40,7 +41,66 @@ a { color: var(--green); }
 .pagina {
   width: min(100%, 44rem);
   margin: 0 auto;
-  padding: 1.15rem 1.2rem 3rem;
+  padding: 16px 16px 48px;
+}
+
+.pagina-ancha { width: min(100%, 44rem); }
+
+.hero {
+  display: grid;
+  grid-template-areas:
+    "marca"
+    "visor"
+    "texto";
+  gap: 16px;
+}
+
+.hero-marca { grid-area: marca; }
+.hero-visor { grid-area: visor; }
+.hero-texto { grid-area: texto; }
+
+.hero-visor {
+  position: relative;
+  width: min(100%, 320px);
+  margin: 0 auto;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.hero-visor .poster-espera,
+.hero-visor iframe {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border: 0;
+  border-radius: 12px;
+  display: block;
+  background: var(--surface);
+  object-fit: cover;
+}
+
+.hero-visor iframe {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  aspect-ratio: auto;
+  background: transparent;
+}
+
+@media (min-width: 900px) {
+  .pagina-ancha { width: min(100% - 32px, 72rem); }
+  .hero {
+    grid-template-columns: 1fr minmax(280px, 360px);
+    grid-template-areas:
+      "marca visor"
+      "texto visor";
+    column-gap: 32px;
+    align-items: center;
+  }
+  .hero-visor { margin: 0; justify-self: end; }
 }
 
 .marca {
@@ -60,7 +120,7 @@ a { color: var(--green); }
 
 h1, h2, h3 { font-weight: 750; letter-spacing: -0.03em; line-height: 1.15; }
 
-h2 { font-size: 1.4rem; margin: 0 0 0.7rem; }
+h2 { font-size: 24px; margin: 0 0 12px; }
 
 .titular {
   font-size: clamp(1.4rem, 4.2vw, 1.85rem);
@@ -76,13 +136,14 @@ h2 { font-size: 1.4rem; margin: 0 0 0.7rem; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 3.15rem;
-  padding: 0.7rem 1.15rem;
-  border-radius: 14px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 8px;
   border: 1.5px solid var(--green);
   background: var(--green);
   color: #fff;
-  font-weight: 750;
+  font-weight: 600;
+  font-size: 16px;
   text-decoration: none;
 }
 
@@ -92,14 +153,20 @@ h2 { font-size: 1.4rem; margin: 0 0 0.7rem; }
   color: var(--green);
 }
 
-.acciones { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.2rem 0 1.7rem; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+
+.nota a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 
 section { margin: 1.9rem 0; }
 
 .demo {
-  background: #1c1916;
-  border-radius: 20px;
-  padding: 0.6rem;
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 8px;
 }
 
 iframe {
@@ -109,8 +176,8 @@ iframe {
   border: 0;
   display: block;
   margin: 0 auto;
-  background: #111;
-  border-radius: 14px;
+  background: var(--surface);
+  border-radius: 12px;
 }
 
 .pasos {
@@ -128,8 +195,8 @@ iframe {
 .pasos li {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 0.95rem 1rem 1.05rem;
+  border-radius: 12px;
+  padding: 16px;
 }
 
 .paso {
