@@ -45,10 +45,12 @@ Puedes grabar hasta tres videos del mismo carro. Los tres empiezan de frente y g
 
 La subida pasa por una sola función, `uploadVideo(file, meta)`, en `subir/config.js`.
 
-- `UPLOAD_URL` vacío: modo demostración. No se envía el archivo. La barra avanza y al final se muestra el ejemplo Fortuner, con el código listo para copiar.
+- `UPLOAD_URL` vacío: el teléfono prepara la vista con el video que grabaste. No se envía el archivo. La vista queda solo en ese aparato: no hay enlace, QR ni código para compartirla. Si el video no se puede leer, la página lo dice y no muestra el carro de ejemplo en su lugar.
+- El exterior es obligatorio. Techo e interior son opcionales: si no hay video, esa vista no aparece.
+- Cuando no has preparado un video, la pestaña Cliente sigue mostrando el ejemplo Fortuner.
 - Cuando exista el Worker de Cloudflare, pega su dirección en `UPLOAD_URL`. El archivo explica el JSON que el Worker tiene que responder (`uploadUrl` firmada de R2).
 
-En el mismo formulario, **Precio** y **Subasta** son opcionales. El precio es un número: se escribe `28500` y se ve `$ 28.500`. Al subir se guarda el número limpio, sin puntos. La subasta se elige de la lista (`subastas/index.json`) por su nombre, o se escribe un nombre nuevo. Esos datos viajan en `uploadVideo(file, meta)` como `precio`, `subasta` y `placa`. En modo demostración no se guarda un JSON: la pestaña Compartir muestra el enlace. El archivo de la galería se crea a mano, como se explica más abajo.
+En el mismo formulario, **Precio** y **Subasta** son opcionales. El precio es un número: se escribe `28500` y se ve `$ 28.500`. Al subir se guarda el número limpio, sin puntos. La subasta se elige de la lista (`subastas/index.json`) por su nombre, o se escribe un nombre nuevo. Esos datos viajan en `uploadVideo(file, meta)` como `precio`, `subasta` y `placa`. Si `UPLOAD_URL` está vacío, Compartir explica que la vista es solo de este teléfono y no ofrece un enlace del ejemplo como si fuera el carro nuevo. El archivo de la galería se crea a mano, como se explica más abajo.
 
 En **Compartir**, el orden es **Enviar por WhatsApp**, **Copiar enlace** y **Código QR**. El iframe para pegar en la ficha está cerrado bajo **Para la página web del cliente**. El QR se dibuja en el teléfono; no usa un servicio externo. Si escribiste una subasta, debajo aparecen los mismos botones para la galería entera, con el nombre de la subasta (no el código del archivo). La pestaña **Cliente** muestra el ejemplo Fortuner y no descarga los cuadros hasta que se abre.
 

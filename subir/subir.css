@@ -193,6 +193,11 @@ input[type="text"]:focus {
 
 .precio-caja input:focus { outline: none; }
 
+/* .campo span pone display:block y, si no, el $ queda encima del número. */
+.campo .precio-caja { display: flex; }
+.campo .precio-caja .prefijo { display: inline; }
+.campo .precio-caja input { width: auto; flex: 1; min-width: 0; }
+
 .esquema {
   width: min(100%, 26rem);
   margin: 0 auto 1rem;
@@ -468,6 +473,32 @@ video, .visor-resultado {
   border-radius: 12px;
   background: var(--paper);
 }
+
+.vista-slot {
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.vista-slot h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.vista-slot h3 span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.vista-slot p { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+
+.estado-vista { margin: 8px 0 0; color: var(--ink); font-size: 13px; }
+
+.guia-dibujo { width: 100%; height: auto; display: block; }
 
 .para-web summary {
   display: flex;

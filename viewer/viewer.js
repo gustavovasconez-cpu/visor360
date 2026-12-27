@@ -2,6 +2,8 @@
   var params = new URLSearchParams(location.search);
   var carId = params.get("car") || "";
   var clientId = params.get("client") || "";
+  var localMode = params.get("local") === "1";
+  var urlsLocales = [];
   var statsUrl = typeof STATS_URL === "string" ? STATS_URL : "";
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var autoEnabled = params.get("auto") !== "0" && !reduceMotion;
@@ -99,6 +101,7 @@
   }
 
   function frameUrl(size, index) {
+    if (size.urls) return size.urls[index];
     var name = String(index).padStart(3, "0") + ".webp";
     return "../cars/" + encodeURIComponent(carId) + "/" + size.dir + "/" + name;
   }
@@ -154,7 +157,21 @@
     })
     .then(function (clients) {
       var client = clients[clientId];
-      if (!client || !client.active || !carId) {
+      if (!client || !client.active) {
+        showUnavailable();
+        return;
+      }
+      if (localMode) {
+        return leerVistaLocal().then(function (data) {
+          if (!data || !data.vistas || !data.vistas.exterior || data.vistas.exterior.length < 2) {
+            messageEl.textContent = "No hay una vista preparada en este teléfono.";
+            showUnavailable();
+            return;
+          }
+          startViewer(manifiestoLocal(data), client);
+        });
+      }
+      if (!carId) {
         showUnavailable();
         return;
       }
@@ -172,6 +189,31 @@
     .catch(function () {
       showUnavailable();
     });
+
+  function manifiestoLocal(data) {
+    var views = {};
+    ["exterior", "techo", "interior"].forEach(function (name) {
+      var blobs = data.vistas[name];
+      if (!blobs || blobs.length < 2) return;
+      var urls = blobs.map(function (blob) {
+        var url = URL.createObjectURL(blob);
+        urlsLocales.push(url);
+        return url;
+      });
+      views[name] = {
+        count: urls.length,
+        ejemplo: false,
+        poster: urls[0],
+        sizes: [{ width: 640, urls: urls }],
+      };
+    });
+    return {
+      title: data.placa || "Este carro",
+      placa: "",
+      precio: data.precio,
+      views: views,
+    };
+  }
 
   function startViewer(manifest, client) {
     var views = vistasDe(manifest);
@@ -196,7 +238,9 @@
     viewerEl.setAttribute("aria-label", nombre + ". Gira con las flechas");
     document.title = (ficha.title ? ficha.title + " — " : "") + "Vista 360";
     setMeta("og:title", document.title);
-    if (views.exterior.poster) setMeta("og:image", new URL(carUrl(views.exterior.poster), location.href).href);
+    if (views.exterior.poster && String(views.exterior.poster).indexOf("blob:") !== 0) {
+      setMeta("og:image", new URL(carUrl(views.exterior.poster), location.href).href);
+    }
 
     pintarFicha(ficha);
 
@@ -712,7 +756,7 @@
     if (exterior.poster) {
       if (exterior.posterWidth) posterEl.width = exterior.posterWidth;
       if (exterior.posterHeight) posterEl.height = exterior.posterHeight;
-      posterEl.src = carUrl(exterior.poster);
+      posterEl.src = String(exterior.poster).indexOf("blob:") === 0 ? exterior.poster : carUrl(exterior.poster);
       posterEl.hidden = false;
     }
 
