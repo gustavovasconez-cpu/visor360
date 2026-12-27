@@ -2,6 +2,7 @@
   var params = new URLSearchParams(location.search);
   var carId = params.get("car") || "";
   var clientId = params.get("client") || "";
+  var statsUrl = typeof STATS_URL === "string" ? STATS_URL : "";
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var autoEnabled = params.get("auto") !== "0" && !reduceMotion;
 
@@ -46,6 +47,18 @@
   function showUnavailable() {
     messageEl.hidden = false;
     viewerEl.hidden = true;
+  }
+
+  function track(event, data) {
+    if (!statsUrl || typeof navigator.sendBeacon !== "function") return;
+    try {
+      var payload = JSON.stringify({
+        event: event,
+        client: data.client,
+        car: data.car,
+      });
+      navigator.sendBeacon(statsUrl, new Blob([payload], { type: "application/json" }));
+    } catch (ignore) {}
   }
 
   function pickSize(sizes) {
@@ -181,6 +194,7 @@
       if (hintHidden) return;
       hintHidden = true;
       hintEl.classList.add("off");
+      track("girar", { client: clientId, car: carId });
     }
 
     function stopMomentum() {
@@ -301,6 +315,7 @@
     viewerEl.hidden = false;
     mostrarLogo();
     setProgress();
+    track("abrir", { client: clientId, car: carId });
 
     loadOne(0)
       .then(function () {

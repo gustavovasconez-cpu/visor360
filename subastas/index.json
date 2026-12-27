@@ -1,0 +1,19 @@
+[
+  {
+    "id": "demo-subasta",
+    "title": "Subasta de ejemplo",
+    "client": "demo"
+  },
+  {
+    "id": "demo-cerrada",
+    "title": "Subasta de marzo — ejemplo",
+    "client": "demo",
+    "picker": false
+  },
+  {
+    "id": "demo-inactiva",
+    "title": "Cliente apagado",
+    "client": "inactivo",
+    "picker": false
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "client": "inactivo",
+  "title": "Subasta de un cliente apagado",
+  "date": "2026-12-06",
+  "cierre": "2026-12-20",
+  "cars": [
+    {
+      "car": "fortuner",
+      "title": "No debe verse",
+      "placa": "PZZ-0000",
+      "precio": 1000
+    }
+  ]
+}

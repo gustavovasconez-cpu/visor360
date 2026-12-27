@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14663f">
+  <meta name="description" content="Galería de carros de una subasta. Toca uno para girarlo en 360.">
+  <link rel="icon" href="../subir/icon-192.png">
+  <title>Galería de la subasta</title>
+  <link rel="stylesheet" href="galeria.css">
+</head>
+<body>
+  <div id="pagina" class="pagina">
+    <header class="cabeza">
+      <img id="logo" alt="" width="44" height="44" hidden>
+      <p id="casa" class="casa"></p>
+    </header>
+    <h1 id="titulo"></h1>
+    <p id="cuando" class="cuando" hidden></p>
+    <p id="mensaje" class="mensaje" hidden></p>
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <div class="modal-bar">
+        <button type="button" id="volver">Volver</button>
+        <div class="modal-datos">
+          <h2 id="modal-titulo"></h2>
+          <p id="modal-meta" class="modal-meta"></p>
+        </div>
+      </div>
+      <div id="visor" class="modal-visor"></div>
+    </div>
+  </div>
+  <script src="galeria.js"></script>
+</body>
+</html>
