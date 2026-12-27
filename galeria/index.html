@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#14663f">
   <meta name="description" content="Galería de carros de una subasta. Toca uno para girarlo en 360.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Galería de la subasta">
+  <meta property="og:image" content="https://gustavovasconez-cpu.github.io/visor360/cars/fortuner/poster.webp">
   <link rel="icon" href="../subir/icon-192.png">
   <title>Galería de la subasta</title>
+  <link rel="stylesheet" href="../fonts/fonts.css">
   <link rel="stylesheet" href="galeria.css">
 </head>
 <body>
@@ -17,7 +21,17 @@
     </header>
     <h1 id="titulo"></h1>
     <p id="cuando" class="cuando" hidden></p>
+    <p id="cierra" class="chip" hidden></p>
+    <label class="buscar" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>
+      <input id="buscar" type="search" placeholder="Nombre o código" autocomplete="off" enterkeyhint="search" aria-label="Buscar por nombre o código">
+    </label>
     <p id="mensaje" class="mensaje" hidden></p>
+    <div id="salida" class="salida" hidden>
+      <p id="salida-fecha"></p>
+      <a id="salida-link" class="boton" href="../">Ver subastas activas</a>
+    </div>
+    <p id="vacio" class="mensaje" hidden>Ningún carro coincide con la búsqueda.</p>
     <div id="grid" class="grid"></div>
   </div>
 
@@ -27,12 +41,13 @@
         <button type="button" id="volver">Volver</button>
         <div class="modal-datos">
           <h2 id="modal-titulo"></h2>
-          <p id="modal-meta" class="modal-meta"></p>
         </div>
       </div>
       <div id="visor" class="modal-visor"></div>
     </div>
   </div>
+  <!-- Icono de búsqueda: Tabler Icons (MIT). Licencia: ../icons/tabler-LICENSE -->
+  <script src="../contraste.js"></script>
   <script src="galeria.js"></script>
 </body>
 </html>

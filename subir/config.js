@@ -1,8 +1,8 @@
 // Punto único de la subida. El resto de la página solo llama a uploadVideo.
 //
 // Cuando tengas el Worker de Cloudflare (R2 con URL firmada), pega aquí su
-// dirección. Mientras esté vacía, la página corre en modo demostración:
-// no envía el archivo y al final muestra el carro de ejemplo.
+// dirección. Mientras esté vacía, el teléfono prepara la vista y no envía
+// el video. La vista queda solo en ese aparato.
 
 var UPLOAD_URL = "";
 

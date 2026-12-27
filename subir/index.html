@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <script>
     (function () {
-      var alias = { a: "a", b: "b", c: "c", d: "d", guia: "a", grabar: "b", cliente: "c" };
+      var alias = { a: "a", b: "b", c: "c", d: "d", guia: "a", antes: "a", grabar: "b", cliente: "c", compartir: "d" };
       var raw = (location.hash || "").replace(/^#/, "").toLowerCase();
       var step = alias[raw] || "a";
       document.documentElement.setAttribute("data-step", step);
@@ -56,7 +56,13 @@
     <main class="pagina">
       <section id="panel-a" class="panel" role="tabpanel" aria-labelledby="tab-a" tabindex="0">
         <h2 id="titulo-a" tabindex="-1">Antes de grabar</h2>
-        <p class="lead">Un video corto, a pulso, alcanza. El teléfono da una vuelta completa alrededor del carro.</p>
+        <p class="lead">Son videos distintos. Los tres empiezan de frente y giran en el sentido de las agujas del reloj.</p>
+        <ul class="lista">
+          <li>De día, a la sombra o con cielo nublado.</li>
+          <li>Teléfono horizontal. 1080p o 4K. Sin zoom.</li>
+          <li>Mantén pulsada la pantalla para fijar la exposición.</li>
+        </ul>
+        <h2>Exterior · 30 a 40 segundos</h2>
 
         <figure class="esquema">
           <svg class="diagrama" viewBox="0 0 360 404" data-cx="180" data-cy="188" data-r="102" role="img" aria-label="Teléfono horizontal dando una vuelta completa alrededor del carro, a 2 o 3 metros, despacio.">
@@ -123,13 +129,46 @@
           <li>Velocidad pareja. No tapes la placa.</li>
         </ul>
 
+
+        <h2>Techo · 30 a 40 segundos</h2>
+        <figure class="esquema">
+          <svg class="guia-dibujo" viewBox="0 0 320 160" role="img" aria-label="Teléfono en un palo de 2,5 a 3 metros, inclinado hacia abajo sobre el carro.">
+            <rect x="70" y="100" width="150" height="32" rx="10" fill="#2a343b"/>
+            <path d="M210 28 L168 82" stroke="#14663f" stroke-width="4" fill="none"/>
+            <rect x="196" y="12" width="36" height="22" rx="4" fill="#111827" transform="rotate(28 214 23)"/>
+            <text x="16" y="24" fill="#111827" font-size="13" font-weight="600">2,5–3 m</text>
+            <text x="150" y="150" fill="#4B5563" font-size="12">unos 30° hacia abajo</text>
+          </svg>
+        </figure>
+        <ol class="pasos">
+          <li><span class="num">1</span><p><strong>Palo firme</strong><span>Sujeta el teléfono a un palo largo, a 2,5–3 metros de alto.</span></p></li>
+          <li><span class="num">2</span><p><strong>Unos 30° hacia abajo</strong><span>Así se ven el techo y el capó.</span></p></li>
+          <li><span class="num">3</span><p><strong>Graba antes de subir el palo</strong><span>La misma vuelta, el mismo inicio y el mismo sentido que el exterior.</span></p></li>
+        </ol>
+
+        <h2>Interior · 15 a 20 segundos</h2>
+        <figure class="esquema">
+          <svg class="guia-dibujo" viewBox="0 0 320 150" role="img" aria-label="Teléfono en el centro del carro, entre los asientos de adelante.">
+            <rect x="48" y="18" width="224" height="100" rx="24" fill="#F3F4F6" stroke="#E5E7EB"/>
+            <rect x="78" y="36" width="52" height="28" rx="8" fill="#d1d5db"/>
+            <rect x="190" y="36" width="52" height="28" rx="8" fill="#d1d5db"/>
+            <circle cx="160" cy="86" r="14" fill="#14663f"/>
+            <text x="160" y="140" text-anchor="middle" fill="#4B5563" font-size="12">centro, a la altura de la cabeza</text>
+          </svg>
+        </figure>
+        <ol class="pasos">
+          <li><span class="num">1</span><p><strong>Abre las puertas</strong><span>Siéntate o sostén el teléfono en el centro, entre los asientos de adelante, a la altura de la cabeza.</span></p></li>
+          <li><span class="num">2</span><p><strong>Primero el tablero</strong><span>Gira despacio en el sitio, una vuelta completa.</span></p></li>
+          <li><span class="num">3</span><p><strong>Gran angular si lo hay</strong><span>Usa 0,5x si el teléfono lo tiene. Si no, la cámara principal sirve.</span></p></li>
+        </ol>
+
         <button type="button" class="boton siguiente" data-ir="b">Siguiente: B →</button>
       </section>
 
       <section id="panel-b" class="panel" role="tabpanel" aria-labelledby="tab-b" tabindex="-1">
         <h2 id="titulo-b" tabindex="-1">Grabar y subir</h2>
-        <p class="lead">Escribe la placa, graba o elige el video y espera a que suba.</p>
-        <p id="aviso-demo" class="aviso" hidden>Modo demostración: el video no se envía. Al final verás un carro de ejemplo.</p>
+        <p class="lead">Escribe la placa y agrega los videos. El teléfono arma la vista aquí mismo.</p>
+        <p id="aviso-demo" class="aviso" hidden>La vista queda solo en este teléfono. No se envía el video.</p>
 
         <label class="campo" for="placa">
           <span>Placa o código del carro</span>
@@ -148,24 +187,42 @@
         </label>
         <p id="subasta-error" class="error" hidden>Usa letras y números. Ejemplo: demo-subasta.</p>
 
-        <input id="grabar-input" class="archivo" type="file" accept="video/*" capture="environment">
-        <input id="elegir-input" class="archivo" type="file" accept="video/*">
-        <div class="pila">
-          <button id="btn-grabar" class="boton" type="button">Grabar video</button>
-          <button id="elegir" class="boton secundario" type="button">Elegir un video</button>
+
+        <div class="vista-slot" data-vista="exterior">
+          <h3>Exterior <span>obligatorio</span></h3>
+          <input class="archivo grabar-vista" data-vista="exterior" type="file" accept="video/*" capture="environment">
+          <input class="archivo elegir-vista" data-vista="exterior" type="file" accept="video/*">
+          <div class="pila">
+            <button class="boton btn-grabar-vista" data-vista="exterior" type="button">Grabar exterior</button>
+            <button class="boton secundario btn-elegir-vista" data-vista="exterior" type="button">Elegir video de exterior</button>
+          </div>
+          <p class="estado-vista" data-vista="exterior">Todavía no hay video.</p>
+        </div>
+        <div class="vista-slot" data-vista="techo">
+          <h3>Techo <span>opcional</span></h3>
+          <input class="archivo grabar-vista" data-vista="techo" type="file" accept="video/*" capture="environment">
+          <input class="archivo elegir-vista" data-vista="techo" type="file" accept="video/*">
+          <div class="pila">
+            <button class="boton secundario btn-grabar-vista" data-vista="techo" type="button">Grabar techo</button>
+            <button class="boton secundario btn-elegir-vista" data-vista="techo" type="button">Elegir video de techo</button>
+          </div>
+          <p class="estado-vista" data-vista="techo">Sin video. Esta vista no aparecerá.</p>
+        </div>
+        <div class="vista-slot" data-vista="interior">
+          <h3>Interior <span>opcional</span></h3>
+          <input class="archivo grabar-vista" data-vista="interior" type="file" accept="video/*" capture="environment">
+          <input class="archivo elegir-vista" data-vista="interior" type="file" accept="video/*">
+          <div class="pila">
+            <button class="boton secundario btn-grabar-vista" data-vista="interior" type="button">Grabar interior</button>
+            <button class="boton secundario btn-elegir-vista" data-vista="interior" type="button">Elegir video de interior</button>
+          </div>
+          <p class="estado-vista" data-vista="interior">Sin video. Esta vista no aparecerá.</p>
         </div>
 
-        <section id="previo" class="previo" hidden>
-          <video id="vista" controls playsinline></video>
-          <div class="meta">
-            <span id="nombre"></span>
-            <span id="tamano"></span>
-          </div>
-          <button id="enviar" class="boton" type="button">Subir video</button>
-          <div id="progreso" class="progreso" hidden><span id="barra"></span></div>
-          <p id="avance" class="estado"></p>
-          <p id="error" class="error" hidden></p>
-        </section>
+        <button id="enviar" class="boton" type="button">Preparar la vista</button>
+        <div id="progreso" class="progreso" hidden><span id="barra"></span></div>
+        <p id="avance" class="estado"></p>
+        <p id="error" class="error" hidden></p>
 
         <section id="resultado" class="resultado" hidden>
           <p id="nota-resultado" class="listo"></p>
@@ -177,7 +234,7 @@
 
       <section id="panel-c" class="panel" role="tabpanel" aria-labelledby="tab-c" tabindex="-1">
         <h2 id="titulo-c" tabindex="-1">Así lo ve el cliente</h2>
-        <p class="lead">El comprador abre la ficha y gira el carro con el dedo.</p>
+        <p class="lead" id="cliente-lead">El comprador abre la ficha y gira el carro con el dedo. Este es el ejemplo Fortuner.</p>
         <div class="marco">
           <iframe id="visor" title="Vista 360 de ejemplo" allowfullscreen></iframe>
         </div>
@@ -187,7 +244,7 @@
 
       <section id="panel-d" class="panel" role="tabpanel" aria-labelledby="tab-d" tabindex="-1">
         <h2 id="titulo-d" tabindex="-1">Compartir</h2>
-        <p id="nota-compartir" class="lead">Código del carro de ejemplo. Si subes un video en el paso B, aquí queda el de ese carro.</p>
+        <p id="nota-compartir" class="lead">Código del carro de ejemplo. Si preparas un video, la vista queda solo en este teléfono y no se puede enviar.</p>
         <pre id="codigo" class="codigo"></pre>
         <div class="pila" id="compartir">
           <button id="copiar" class="boton" type="button">Copiar código</button>
@@ -226,6 +283,8 @@
   <!-- qrcode.js: generador MIT de Kazuhiko Arase. Licencia en qrcode.LICENSE -->
   <script src="qrcode.js"></script>
   <script src="config.js"></script>
+  <script src="local.js"></script>
+  <script src="extraer.js"></script>
   <script src="subir.js"></script>
 </body>
 </html>

@@ -7,20 +7,84 @@
   "sampling": "angle",
   "sizes": [
     {
+      "width": 640,
+      "height": 1138,
+      "dir": "frames/640",
+      "pattern": "frames/640/{index:03d}.webp",
+      "bytes": 1796754
+    },
+    {
       "width": 720,
       "height": 1280,
       "dir": "frames/720",
       "pattern": "frames/720/{index:03d}.webp",
       "bytes": 3479280
-    },
-    {
-      "width": 640,
-      "height": 1138,
-      "dir": "frames/640",
-      "pattern": "frames/640/{index:03d}.webp",
-      "bytes": 2969050
     }
   ],
   "filePattern": "frames/{width}/{index:03d}.webp",
-  "maskPlates": true
+  "maskPlates": true,
+  "title": "Toyota Fortuner",
+  "placa": "PBX-1234",
+  "precio": 28500,
+  "views": {
+    "exterior": {
+      "count": 36,
+      "ejemplo": false,
+      "sampling": "angle",
+      "sizes": [
+        {
+          "width": 640,
+          "height": 1138,
+          "dir": "frames/640",
+          "pattern": "frames/640/{index:03d}.webp",
+          "bytes": 1796754
+        },
+        {
+          "width": 720,
+          "height": 1280,
+          "dir": "frames/720",
+          "pattern": "frames/720/{index:03d}.webp",
+          "bytes": 3479280
+        }
+      ],
+      "poster": "poster.webp",
+      "posterWidth": 360,
+      "posterHeight": 640
+    },
+    "techo": {
+      "count": 36,
+      "ejemplo": true,
+      "poster": "techo/poster.webp",
+      "posterWidth": 360,
+      "posterHeight": 640,
+      "sizes": [
+        {
+          "width": 640,
+          "height": 1138,
+          "dir": "techo/640",
+          "pattern": "techo/640/{index:03d}.webp",
+          "bytes": 1185486
+        }
+      ]
+    },
+    "interior": {
+      "count": 36,
+      "ejemplo": true,
+      "poster": "interior/poster.webp",
+      "posterWidth": 360,
+      "posterHeight": 640,
+      "sizes": [
+        {
+          "width": 640,
+          "height": 1138,
+          "dir": "interior/640",
+          "pattern": "interior/640/{index:03d}.webp",
+          "bytes": 153396
+        }
+      ]
+    }
+  },
+  "poster": "poster.webp",
+  "posterWidth": 360,
+  "posterHeight": 640
 }

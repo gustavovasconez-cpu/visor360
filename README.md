@@ -50,6 +50,8 @@ La subida pasa por una sola función, `uploadVideo(file, meta)`, en `subir/confi
 - `UPLOAD_URL` vacío: modo demostración. No se envía el archivo. La barra avanza y el paso C muestra el ejemplo Fortuner. El código del paso D abre ese ejemplo.
 - Cuando exista el Worker de Cloudflare, pega su dirección en `UPLOAD_URL`. El archivo explica el JSON que el Worker tiene que responder (`uploadUrl` firmada de R2).
 
+En el paso B el teléfono prepara la vista 360 aquí mismo: el exterior es obligatorio, el techo y el interior son opcionales. El video no se envía. La vista queda solo en ese teléfono, y el paso D no ofrece un enlace que abra el carro de ejemplo como si fuera el nuevo. Si no se eligió un video, el paso C sigue mostrando el Fortuner de ejemplo.
+
 En el paso B, **Precio** y **Subasta** son opcionales. Esos datos viajan en `uploadVideo(file, meta)` como `precio`, `subasta` y `placa`. Si escribiste una subasta, el paso D también da el código, el enlace, WhatsApp y el QR de la galería.
 
 El enlace y el iframe incluyen `client`. Sin `?client=` en la app, usan el cliente `demo`. Con `?client=taller`, usan `taller`.
@@ -120,7 +122,7 @@ Una subasta es un JSON en `subastas/<id>.json`. El id va en la dirección: `gale
   "client": "demo",
   "title": "Subasta de diciembre",
   "date": "2026-12-06",
-  "cierre": "2026-12-20",
+  "cierre": "2027-12-31",
   "cars": [
     {
       "car": "fortuner",

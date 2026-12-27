@@ -5,7 +5,7 @@
     { id: "c", titulo: "Así lo ve el cliente" },
     { id: "d", titulo: "Compartir" },
   ];
-  var ALIAS = { a: "a", b: "b", c: "c", d: "d", guia: "a", grabar: "b", cliente: "c" };
+  var ALIAS = { a: "a", b: "b", c: "c", d: "d", guia: "a", antes: "a", grabar: "b", cliente: "c", compartir: "d" };
 
   var tabs = [];
   var panels = [];
@@ -116,15 +116,9 @@
   var subastaEl = document.getElementById("subasta");
   var subastaError = document.getElementById("subasta-error");
   var aviso = document.getElementById("aviso-demo");
-  var grabarBtn = document.getElementById("btn-grabar");
-  var elegirBtn = document.getElementById("elegir");
-  var grabarInput = document.getElementById("grabar-input");
-  var elegirInput = document.getElementById("elegir-input");
-  var previo = document.getElementById("previo");
-  var vista = document.getElementById("vista");
-  var nombreEl = document.getElementById("nombre");
-  var tamanoEl = document.getElementById("tamano");
   var enviarBtn = document.getElementById("enviar");
+  var archivos = { exterior: null, techo: null, interior: null };
+  var localListo = false;
   var progreso = document.getElementById("progreso");
   var barra = document.getElementById("barra");
   var avance = document.getElementById("avance");
@@ -185,17 +179,31 @@
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
 
-  grabarBtn.addEventListener("click", function () {
-    grabarInput.click();
+  function botonesVista(desactivar) {
+    var nodes = document.querySelectorAll(".btn-grabar-vista, .btn-elegir-vista");
+    for (var i = 0; i < nodes.length; i++) nodes[i].disabled = desactivar;
+  }
+
+  document.querySelectorAll(".btn-grabar-vista").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelector('.grabar-vista[data-vista="' + btn.getAttribute("data-vista") + '"]').click();
+    });
   });
-  elegirBtn.addEventListener("click", function () {
-    elegirInput.click();
+  document.querySelectorAll(".btn-elegir-vista").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelector('.elegir-vista[data-vista="' + btn.getAttribute("data-vista") + '"]').click();
+    });
   });
-  grabarInput.addEventListener("change", function () {
-    tomarArchivo(grabarInput.files && grabarInput.files[0]);
-  });
-  elegirInput.addEventListener("change", function () {
-    tomarArchivo(elegirInput.files && elegirInput.files[0]);
+  document.querySelectorAll(".grabar-vista, .elegir-vista").forEach(function (input) {
+    input.addEventListener("change", function () {
+      var vista = input.getAttribute("data-vista");
+      var file = input.files && input.files[0];
+      if (!file) return;
+      archivos[vista] = file;
+      var estado = document.querySelector('.estado-vista[data-vista="' + vista + '"]');
+      estado.textContent = (file.name || "video") + " · " + formatoPeso(file.size);
+      errorEl.hidden = true;
+    });
   });
   enviarBtn.addEventListener("click", enviar);
   copiarBtn.addEventListener("click", function () {
@@ -209,7 +217,11 @@
     });
   });
   otroBtn.addEventListener("click", function () {
-    location.reload();
+    borrarVistaLocal().then(function () {
+      location.reload();
+    }).catch(function () {
+      location.reload();
+    });
   });
   qrDescargar.addEventListener("click", function () {
     var a = document.createElement("a");
@@ -260,8 +272,36 @@
     if (flujoListo) return;
     flujoListo = true;
     document.documentElement.setAttribute("data-marca", "lista");
-    syncVisor("fortuner", clientId);
-    syncCompartir();
+    leerVistaLocal().then(function (data) {
+      if (data && data.vistas && data.vistas.exterior && data.vistas.exterior.length >= 2) {
+        localListo = true;
+        if (data.placa) placaEl.value = data.placa;
+        mostrarVistaLocal(data.placa || "");
+        return;
+      }
+      syncVisor("fortuner", clientId);
+      syncCompartir();
+    }).catch(function () {
+      syncVisor("fortuner", clientId);
+      syncCompartir();
+    });
+  }
+
+  function mostrarVistaLocal(placa) {
+    localListo = true;
+    visorCar = "local";
+    visorClient = clientId;
+    visor.src = "../viewer/?local=1&client=" + encodeURIComponent(clientId);
+    visor.title = "Vista 360 de este carro";
+    var lead = document.getElementById("cliente-lead");
+    if (lead) lead.textContent = "Esta es la vista de este carro, preparada en este teléfono.";
+    notaResultado.textContent = "Listo. Puedes girar este carro en el paso C. La vista queda solo en este teléfono.";
+    notaCompartir.textContent = "Esta vista solo está en este teléfono. No hay un enlace, un QR ni un código que abra este carro en otro aparato.";
+    codigoEl.hidden = true;
+    compartir.hidden = true;
+    bloqueGaleria.hidden = true;
+    resultado.hidden = false;
+    if (placa) placaEl.value = placa;
   }
 
   function pintarMarca(entry) {
@@ -327,24 +367,6 @@
     return y > 170 ? "#1c1916" : "#ffffff";
   }
 
-  function tomarArchivo(file) {
-    if (!file) return;
-    archivo = file;
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = URL.createObjectURL(file);
-    vista.src = objectUrl;
-    nombreEl.textContent = file.name || "video";
-    tamanoEl.textContent = formatoPeso(file.size);
-    errorEl.hidden = true;
-    progreso.hidden = true;
-    avance.textContent = "";
-    barra.style.width = "0%";
-    resultado.hidden = true;
-    previo.hidden = false;
-    enviarBtn.disabled = false;
-    previo.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  }
-
   function placaLista() {
     var limpia = (placaEl.value || "").trim().replace(/\s+/g, "-");
     limpia = limpia.replace(/[^a-zA-Z0-9_-]/g, "");
@@ -359,41 +381,78 @@
 
   function enviar() {
     var carId = placaLista();
-    if (!carId || !archivo) return;
+    if (!carId) return;
+    if (!archivos.exterior) {
+      errorEl.hidden = false;
+      errorEl.textContent = "Agrega el video del exterior. El techo y el interior son opcionales.";
+      return;
+    }
     var subasta = subastaLista();
     if (subasta === null) return;
     var precio = (precioEl.value || "").trim();
     enviarBtn.disabled = true;
-    grabarBtn.disabled = true;
-    elegirBtn.disabled = true;
+    botonesVista(true);
     errorEl.hidden = true;
     progreso.hidden = false;
-    avance.textContent = "Subiendo…";
+    avance.textContent = "Preparando…";
     barra.style.width = "0%";
 
-    uploadVideo(archivo, {
-      carId: carId,
-      clientId: clientId,
-      placa: carId,
-      precio: precio,
-      subasta: subasta,
-      onProgress: function (fraction) {
-        var pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
+    var orden = ["exterior", "techo", "interior"];
+    var vistas = {};
+    var indice = 0;
+    var presentes = orden.filter(function (nombre) { return !!archivos[nombre]; });
+
+    function siguiente() {
+      if (indice >= presentes.length) {
+        return guardarVistaLocal({ placa: carId, precio: precio, vistas: vistas }).then(function () {
+          mostrarVistaLocal(carId);
+          if (UPLOAD_URL) {
+            return uploadVideo(archivos.exterior, {
+              carId: carId,
+              clientId: clientId,
+              placa: carId,
+              precio: precio,
+              subasta: subasta,
+            }).then(function (result) {
+              if (result && !result.demo) {
+                notaCompartir.textContent = "El video ya se subió. La vista de este teléfono es la que ves en el paso C.";
+                mostrarResultado(result, carId, precio, subasta);
+                // The uploaded car can be shared. The local preview stays in step C.
+                codigoEl.hidden = false;
+                compartir.hidden = false;
+              }
+            }).catch(function (err) {
+              errorEl.hidden = false;
+              errorEl.textContent = "La vista quedó en este teléfono, pero no se pudo subir. " + ((err && err.message) || "");
+            });
+          }
+        });
+      }
+      var nombre = presentes[indice];
+      avance.textContent = "Preparando " + nombre + "…";
+      return extraerCuadros(archivos[nombre], function (hechos, total) {
+        var base = indice / presentes.length;
+        var parte = (hechos / total) / presentes.length;
+        var pct = Math.round((base + parte) * 100);
         barra.style.width = pct + "%";
-        avance.textContent = "Subiendo… " + pct + "%";
-      },
-    })
-      .then(function (result) {
-        mostrarResultado(result, carId, precio, subasta);
-      })
+        avance.textContent = "Preparando " + nombre + "… " + pct + "%";
+      }).then(function (cuadros) {
+        vistas[nombre] = cuadros;
+        indice += 1;
+        return siguiente();
+      });
+    }
+
+    siguiente()
       .catch(function (err) {
-        enviarBtn.disabled = false;
-        grabarBtn.disabled = false;
-        elegirBtn.disabled = false;
         progreso.hidden = true;
         avance.textContent = "";
         errorEl.hidden = false;
-        errorEl.textContent = (err && err.message) || "No se pudo subir. Intenta otra vez.";
+        errorEl.textContent = (err && err.message) || "No se pudo preparar este video. Prueba con otro.";
+      })
+      .then(function () {
+        enviarBtn.disabled = false;
+        botonesVista(false);
       });
   }
 
@@ -432,7 +491,6 @@
       codigoGaleria = "";
       bloqueGaleria.hidden = true;
     }
-    previo.hidden = true;
     resultado.hidden = false;
     syncCompartir();
     resultado.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
@@ -476,6 +534,7 @@
   }
 
   function syncVisor(car, cliente) {
+    if (localListo) return;
     if (visorCar === car && visorClient === cliente && visor.getAttribute("src")) return;
     visorCar = car;
     visorClient = cliente;

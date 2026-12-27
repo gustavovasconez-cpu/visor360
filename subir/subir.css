@@ -458,7 +458,7 @@ video {
 }
 
 .marco {
-  width: min(100%, 16rem);
+  width: min(100%, 20rem);
   margin: 0 auto;
   background: #1c1916;
   border-radius: 28px;
@@ -520,3 +520,15 @@ video {
   word-break: break-all;
   color: var(--muted);
 }
+
+.vista-slot {
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper, #fff);
+}
+.vista-slot h3 { margin: 0 0 8px; font-size: 16px; }
+.vista-slot h3 span { color: var(--muted); font-size: 13px; font-weight: 400; }
+.estado-vista { margin: 8px 0 0; font-size: 13px; }
+.guia-dibujo { width: 100%; height: auto; display: block; }
