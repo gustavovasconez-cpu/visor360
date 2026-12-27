@@ -42,6 +42,30 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M12 14l0 7"/><path d="M10 12l-6.75 -2"/><path d="M14 12l6.75 -2"/></svg>',
   };
   var ETIQUETAS = { exterior: "Exterior", techo: "Techo", interior: "Interior" };
+  var clientLogo = "";
+  var clientName = "";
+
+  function resolverLogo(path) {
+    if (!path || typeof path !== "string") return "";
+    var clean = path.trim();
+    if (/^https:\/\/[^\s]+$/i.test(clean)) return clean;
+    if (clean.indexOf("..") !== -1) return "";
+    if (/^[a-zA-Z0-9][a-zA-Z0-9._/-]*\.(svg|png|webp|jpe?g)$/i.test(clean)) return "../" + clean;
+    return "";
+  }
+
+  function mostrarLogo() {
+    var src = resolverLogo(clientLogo);
+    if (!src) return;
+    var img = document.createElement("img");
+    img.className = "client-logo";
+    img.alt = clientName || "";
+    img.addEventListener("error", function () {
+      img.remove();
+    });
+    img.src = src;
+    viewerEl.appendChild(img);
+  }
 
   function showUnavailable() {
     messageEl.hidden = false;
@@ -161,6 +185,8 @@
         showUnavailable();
         return;
       }
+      clientLogo = client.logo || "";
+      clientName = client.name || "";
       if (localMode) {
         return leerVistaLocal().then(function (data) {
           if (!data || !data.vistas || !data.vistas.exterior || data.vistas.exterior.length < 2) {
@@ -767,6 +793,7 @@
     viewerEl.dataset.vista = "exterior";
     pintarControles();
     if (!hintCerrada) hintEl.hidden = false;
+    mostrarLogo();
     track("abrir", { client: clientId, car: carId });
 
     cargar("exterior");

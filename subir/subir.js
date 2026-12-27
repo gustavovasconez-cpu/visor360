@@ -1,81 +1,72 @@
 (function () {
-  var nombres = ["antes", "grabar", "cliente", "compartir"];
-  var tabs = [
-    document.getElementById("tab-antes"),
-    document.getElementById("tab-grabar"),
-    document.getElementById("tab-cliente"),
-    document.getElementById("tab-compartir"),
+  var PASOS = [
+    { id: "a", titulo: "Antes de grabar" },
+    { id: "b", titulo: "Grabar y subir" },
+    { id: "c", titulo: "Así lo ve el cliente" },
+    { id: "d", titulo: "Compartir" },
   ];
-  var panels = [
-    document.getElementById("panel-antes"),
-    document.getElementById("panel-grabar"),
-    document.getElementById("panel-cliente"),
-    document.getElementById("panel-compartir"),
-  ];
-  var tablist = document.querySelector(".tabbar");
-  var actual = tabDesdeHash();
+  var ALIAS = { a: "a", b: "b", c: "c", d: "d", guia: "a", antes: "a", grabar: "b", cliente: "c", compartir: "d" };
 
-  function tabDesdeHash() {
-    var h = (location.hash || "").replace("#", "");
-    if (h === "guia") return "antes";
-    return nombres.indexOf(h) === -1 ? "grabar" : h;
+  var tabs = [];
+  var panels = [];
+  for (var p = 0; p < PASOS.length; p++) {
+    tabs.push(document.getElementById("tab-" + PASOS[p].id));
+    panels.push(document.getElementById("panel-" + PASOS[p].id));
+  }
+  var tablist = document.querySelector(".pasos-nav");
+  var actual = "";
+
+  function pasoDesdeHash() {
+    var raw = (location.hash || "").replace(/^#/, "").toLowerCase();
+    var step = ALIAS[raw];
+    if (!step) return { step: "a", redirect: false };
+    return { step: step, redirect: step !== raw };
+  }
+
+  function indice(id) {
+    for (var i = 0; i < PASOS.length; i++) {
+      if (PASOS[i].id === id) return i;
+    }
+    return 0;
   }
 
   function aplicar(nombre) {
+    var changed = nombre !== actual;
     actual = nombre;
-    document.documentElement.setAttribute("data-tab", nombre);
+    var index = indice(nombre);
+    document.documentElement.setAttribute("data-step", nombre);
     for (var i = 0; i < tabs.length; i++) {
-      var on = nombres[i] === nombre;
+      var on = i === index;
       tabs[i].setAttribute("aria-selected", on ? "true" : "false");
       tabs[i].tabIndex = on ? 0 : -1;
+      tabs[i].dataset.state = i < index ? "done" : on ? "active" : "todo";
+      tabs[i].setAttribute(
+        "aria-label",
+        PASOS[i].id.toUpperCase() + " · " + PASOS[i].titulo + (i < index ? ", hecho" : "")
+      );
       panels[i].tabIndex = on ? 0 : -1;
     }
-    if (nombre === "cliente") cargarCliente();
-    window.scrollTo(0, 0);
+    if (changed) window.scrollTo(0, 0);
   }
 
-  function cargarCliente() {
-    var frame = document.querySelector("#panel-cliente iframe");
-    if (!frame) return;
-    var destino = vistaLocalLista
-      ? "../viewer/?local=1&client=" + encodeURIComponent(clienteId) + "&auto=0"
-      : frame.getAttribute("data-src");
-    if (frame.getAttribute("src") === destino) return;
-    frame.src = destino;
-  }
-
-  function mostrarClienteLocal() {
-    var lead = document.getElementById("cliente-lead");
-    var nota = document.getElementById("cliente-nota");
-    if (lead) lead.textContent = "Esta es la vista de este carro, preparada en este teléfono.";
-    if (nota) nota.textContent = "Solo en este teléfono. Arrastra para girar.";
-    var ayuda = document.querySelector("#panel-cliente .cliente > div:last-child .lead");
-    if (ayuda) ayuda.textContent = "Puedes girar el exterior y, si los grabaste, ver el techo y el interior. Esta vista no se puede enviar: está solo en este teléfono.";
-    var frame = document.querySelector("#panel-cliente iframe");
-    if (frame) frame.removeAttribute("src");
-    if (actual === "cliente") cargarCliente();
-  }
-
-  function mostrarCompartirLocal() {
-    nota.textContent = "La vista de este carro está solo en este teléfono. No hay un enlace, un código QR ni un código para la página web, porque el video no se subió.";
-    var share = document.getElementById("share-carro");
-    var detalle = document.querySelector("#panel-compartir .para-web");
-    if (share) share.hidden = true;
-    if (detalle) detalle.hidden = true;
-    bloqueGaleria.hidden = true;
-  }
-
-  function ir(nombre) {
+  function ir(nombre, focoTitulo) {
+    if (indice(nombre) < 0) return;
     if (nombre !== actual) aplicar(nombre);
     if (location.hash !== "#" + nombre) location.hash = nombre;
+    if (focoTitulo) {
+      var heading = document.getElementById("titulo-" + nombre);
+      if (heading) heading.focus();
+    }
   }
 
-  aplicar(actual);
+  var inicial = pasoDesdeHash();
+  if (inicial.redirect) location.replace("#" + inicial.step);
+  aplicar(inicial.step);
 
   tablist.addEventListener("click", function (event) {
     var button = event.target.closest("button[role=tab]");
     if (!button) return;
-    ir(button.id.replace("tab-", ""));
+    ir(button.id.replace("tab-", ""), false);
   });
 
   tablist.addEventListener("keydown", function (event) {
@@ -89,15 +80,35 @@
     else return;
     event.preventDefault();
     tabs[next].focus();
-    ir(nombres[next]);
+    ir(PASOS[next].id, false);
   });
 
   window.addEventListener("hashchange", function () {
-    var nombre = tabDesdeHash();
-    if (nombre !== actual) aplicar(nombre);
+    var parsed = pasoDesdeHash();
+    if (parsed.redirect) {
+      location.replace("#" + parsed.step);
+      return;
+    }
+    if (parsed.step !== actual) aplicar(parsed.step);
   });
 
+  var siguientes = document.querySelectorAll("[data-ir]");
+  for (var s = 0; s < siguientes.length; s++) {
+    siguientes[s].addEventListener("click", function () {
+      ir(this.getAttribute("data-ir"), true);
+    });
+  }
+
   iniciarDibujo();
+
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var clientId = DEFAULT_CLIENT;
+  var pedido = "";
+  try {
+    pedido = (new URLSearchParams(location.search).get("client") || "").trim();
+  } catch (ignore) {
+    pedido = "";
+  }
 
   var placaEl = document.getElementById("placa");
   var placaError = document.getElementById("placa-error");
@@ -105,33 +116,35 @@
   var subastaEl = document.getElementById("subasta");
   var subastaError = document.getElementById("subasta-error");
   var aviso = document.getElementById("aviso-demo");
-  var avisoCliente = document.getElementById("aviso-cliente");
   var enviarBtn = document.getElementById("enviar");
+  var archivos = { exterior: null, techo: null, interior: null };
+  var localListo = false;
   var progreso = document.getElementById("progreso");
   var barra = document.getElementById("barra");
   var avance = document.getElementById("avance");
   var errorEl = document.getElementById("error");
   var resultado = document.getElementById("resultado");
-  var nota = document.getElementById("resultado-nota");
+  var notaResultado = document.getElementById("nota-resultado");
+  var notaCompartir = document.getElementById("nota-compartir");
+  var visor = document.getElementById("visor");
   var copiarBtn = document.getElementById("copiar");
   var codigoEl = document.getElementById("codigo");
   var otroBtn = document.getElementById("otro");
+  var compartir = document.getElementById("compartir");
   var bloqueGaleria = document.getElementById("bloque-galeria");
   var galeriaNota = document.getElementById("galeria-nota");
   var codigoGaleriaEl = document.getElementById("codigo-galeria");
   var copiarGaleriaBtn = document.getElementById("copiar-galeria");
-  var qrTexto = document.getElementById("qr-texto");
 
-  var titulosSubasta = {};
-  var archivos = { exterior: null, techo: null, interior: null };
-  var vistaLocalLista = false;
-  var subidaRemotaOk = false;
-  var clienteId = new URLSearchParams(location.search).get("client") || DEFAULT_CLIENT;
-  var clienteActivo = true;
+  var archivo = null;
+  var objectUrl = "";
   var enlaceVisor = "";
   var codigoEmbed = "";
   var enlaceGaleria = "";
   var codigoGaleria = "";
+  var visorCar = "";
+  var visorClient = "";
+  var flujoListo = false;
   var qrUrl = "";
   var qrOrigen = null;
 
@@ -142,26 +155,6 @@
   var qrCerrar = document.getElementById("qr-cerrar");
 
   if (!UPLOAD_URL) aviso.hidden = false;
-
-  fetch("../clients.json", { cache: "no-store" })
-    .then(function (res) { return res.ok ? res.json() : null; })
-    .then(function (clients) {
-      var client = clients && clients[clienteId];
-      if (!client || !client.active) {
-        clienteActivo = false;
-        avisoCliente.hidden = false;
-        document.getElementById("panel-grabar").hidden = true;
-      }
-    })
-    .catch(function () {});
-
-  leerVistaLocal().then(function (data) {
-    if (data && data.vistas && data.vistas.exterior) {
-      vistaLocalLista = true;
-      mostrarClienteLocal();
-      mostrarCompartirLocal();
-    }
-  }).catch(function () {});
 
   fetch("../subastas/index.json")
     .then(function (res) {
@@ -174,11 +167,9 @@
       for (var i = 0; i < lista.length; i++) {
         var item = lista[i];
         if (!item || !item.id || item.picker === false) continue;
-        titulosSubasta[item.id] = item.title || "";
         var opt = document.createElement("option");
-        opt.value = item.title || item.id;
-        opt.label = item.title || item.id;
-        opt.dataset.id = item.id;
+        opt.value = item.id;
+        if (item.title) opt.label = item.title;
         datalist.appendChild(opt);
       }
     })
@@ -188,37 +179,32 @@
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
 
-  var demoUrl = absoluteViewer("fortuner", DEFAULT_CLIENT);
-  enlaceVisor = demoUrl;
-  codigoEmbed = unaLinea(demoUrl);
-  codigoEl.textContent = codigoEmbed;
-  prepararCompartir(document.getElementById("share-carro"), function () {
-    return enlaceVisor;
-  }, mensajeWhatsApp);
-  prepararCompartir(document.getElementById("share-galeria"), function () {
-    return enlaceGaleria;
-  }, mensajeGaleria);
+  function botonesVista(desactivar) {
+    var nodes = document.querySelectorAll(".btn-grabar-vista, .btn-elegir-vista");
+    for (var i = 0; i < nodes.length; i++) nodes[i].disabled = desactivar;
+  }
 
-  precioEl.addEventListener("input", function () {
-    var digits = precioEl.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
-    precioEl.dataset.limpio = digits;
-    precioEl.value = digits ? miles(digits) : "";
+  document.querySelectorAll(".btn-grabar-vista").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelector('.grabar-vista[data-vista="' + btn.getAttribute("data-vista") + '"]').click();
+    });
   });
-
-  document.getElementById("panel-grabar").addEventListener("click", function (event) {
-    var grabar = event.target.closest(".btn-grabar-vista");
-    var elegir = event.target.closest(".btn-elegir-vista");
-    if (!grabar && !elegir) return;
-    var vista = (grabar || elegir).getAttribute("data-vista");
-    var input = document.querySelector((grabar ? ".grabar-vista" : ".elegir-vista") + "[data-vista='" + vista + "']");
-    if (input) input.click();
+  document.querySelectorAll(".btn-elegir-vista").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelector('.elegir-vista[data-vista="' + btn.getAttribute("data-vista") + '"]').click();
+    });
   });
   document.querySelectorAll(".grabar-vista, .elegir-vista").forEach(function (input) {
     input.addEventListener("change", function () {
-      tomarArchivo(input.getAttribute("data-vista"), input.files && input.files[0]);
+      var vista = input.getAttribute("data-vista");
+      var file = input.files && input.files[0];
+      if (!file) return;
+      archivos[vista] = file;
+      var estado = document.querySelector('.estado-vista[data-vista="' + vista + '"]');
+      estado.textContent = (file.name || "video") + " · " + formatoPeso(file.size);
+      errorEl.hidden = true;
     });
   });
-
   enviarBtn.addEventListener("click", enviar);
   copiarBtn.addEventListener("click", function () {
     copyText(codigoEmbed).then(function () {
@@ -231,9 +217,12 @@
     });
   });
   otroBtn.addEventListener("click", function () {
-    borrarVistaLocal().then(function () { location.reload(); }).catch(function () { location.reload(); });
+    borrarVistaLocal().then(function () {
+      location.reload();
+    }).catch(function () {
+      location.reload();
+    });
   });
-
   qrDescargar.addEventListener("click", function () {
     var a = document.createElement("a");
     a.href = qrCanvas.toDataURL("image/png");
@@ -247,14 +236,135 @@
     if (event.target === modal) cerrarQr();
   });
 
-  function tomarArchivo(vista, file) {
-    if (!file || !vista) return;
-    archivos[vista] = file;
-    var estado = document.querySelector(".estado-vista[data-vista='" + vista + "']");
-    if (estado) estado.textContent = (file.name || "video") + " · " + formatoPeso(file.size);
-    errorEl.hidden = true;
-    resultado.hidden = true;
-    enviarBtn.disabled = false;
+  prepararCompartir(compartir, enlaceActual);
+  prepararCompartir(document.getElementById("share-galeria"), function () {
+    return enlaceGaleria;
+  }, true);
+
+  fetch("../clients.json", { cache: "no-store" })
+    .then(function (res) {
+      if (!res.ok) throw new Error("clients.json " + res.status);
+      return res.json();
+    })
+    .then(function (clients) {
+      if (pedido && Object.prototype.hasOwnProperty.call(clients, pedido)) {
+        var entry = clients[pedido];
+        if (!entry || entry.active !== true) {
+          mostrarApagado();
+          return;
+        }
+        clientId = pedido;
+        pintarMarca(entry);
+      }
+      arrancar();
+    })
+    .catch(function () {
+      arrancar();
+    });
+
+  function mostrarApagado() {
+    document.documentElement.setAttribute("data-marca", "apagado");
+    document.getElementById("app").hidden = true;
+    document.getElementById("apagado").hidden = false;
+  }
+
+  function arrancar() {
+    if (flujoListo) return;
+    flujoListo = true;
+    document.documentElement.setAttribute("data-marca", "lista");
+    leerVistaLocal().then(function (data) {
+      if (data && data.vistas && data.vistas.exterior && data.vistas.exterior.length >= 2) {
+        localListo = true;
+        if (data.placa) placaEl.value = data.placa;
+        mostrarVistaLocal(data.placa || "");
+        return;
+      }
+      syncVisor("fortuner", clientId);
+      syncCompartir();
+    }).catch(function () {
+      syncVisor("fortuner", clientId);
+      syncCompartir();
+    });
+  }
+
+  function mostrarVistaLocal(placa) {
+    localListo = true;
+    visorCar = "local";
+    visorClient = clientId;
+    visor.src = "../viewer/?local=1&client=" + encodeURIComponent(clientId);
+    visor.title = "Vista 360 de este carro";
+    var lead = document.getElementById("cliente-lead");
+    if (lead) lead.textContent = "Esta es la vista de este carro, preparada en este teléfono.";
+    notaResultado.textContent = "Listo. Puedes girar este carro en el paso C. La vista queda solo en este teléfono.";
+    notaCompartir.textContent = "Esta vista solo está en este teléfono. No hay un enlace, un QR ni un código que abra este carro en otro aparato.";
+    codigoEl.hidden = true;
+    compartir.hidden = true;
+    bloqueGaleria.hidden = true;
+    resultado.hidden = false;
+    if (placa) placaEl.value = placa;
+  }
+
+  function pintarMarca(entry) {
+    var accent = colorSeguro(entry.accent);
+    if (accent) {
+      document.documentElement.style.setProperty("--accent", accent);
+      document.documentElement.style.setProperty("--accent-ink", tintaSobre(accent));
+      var theme = document.querySelector('meta[name="theme-color"]');
+      if (theme) theme.setAttribute("content", accent);
+    }
+    var marca = document.getElementById("marca");
+    marca.className = "marca con-cliente";
+    marca.textContent = "";
+    var src = resolverLogo(entry.logo);
+    if (src) {
+      var img = document.createElement("img");
+      img.className = "logo";
+      img.alt = "";
+      img.src = src;
+      img.addEventListener("error", function () {
+        img.remove();
+      });
+      marca.appendChild(img);
+    }
+    var textos = document.createElement("span");
+    textos.className = "textos";
+    var nombre = document.createElement("span");
+    nombre.className = "nombre-cliente";
+    nombre.textContent = entry.name || "Visor 360";
+    var credito = document.createElement("span");
+    credito.className = "credito";
+    credito.textContent = "con Visor 360";
+    textos.appendChild(nombre);
+    textos.appendChild(credito);
+    marca.appendChild(textos);
+    if (entry.name) document.title = entry.name + " · Visor 360";
+  }
+
+  function resolverLogo(path) {
+    if (!path || typeof path !== "string") return "";
+    var clean = path.trim();
+    if (/^https:\/\/[^\s]+$/i.test(clean)) return clean;
+    if (clean.indexOf("..") !== -1) return "";
+    if (/^[a-zA-Z0-9][a-zA-Z0-9._/-]*\.(svg|png|webp|jpe?g)$/i.test(clean)) return "../" + clean;
+    return "";
+  }
+
+  function colorSeguro(value) {
+    if (typeof value !== "string") return "";
+    var v = value.trim();
+    if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v)) return v;
+    return "";
+  }
+
+  function tintaSobre(hex) {
+    var h = hex.slice(1);
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    if (h.length === 8) h = h.slice(0, 6);
+    var r = parseInt(h.slice(0, 2), 16);
+    var g = parseInt(h.slice(2, 4), 16);
+    var b = parseInt(h.slice(4, 6), 16);
+    var y = (r * 299 + g * 587 + b * 114) / 1000;
+    return y > 170 ? "#1c1916" : "#ffffff";
   }
 
   function placaLista() {
@@ -270,124 +380,108 @@
   }
 
   function enviar() {
-    if (!clienteActivo) return;
     var carId = placaLista();
     if (!carId) return;
     if (!archivos.exterior) {
       errorEl.hidden = false;
-      errorEl.textContent = "Graba o elige el video del exterior. Es obligatorio.";
+      errorEl.textContent = "Agrega el video del exterior. El techo y el interior son opcionales.";
       return;
     }
     var subasta = subastaLista();
     if (subasta === null) return;
-    var precio = precioEl.dataset.limpio || "";
-    var orden = ["exterior", "techo", "interior"].filter(function (nombre) { return archivos[nombre]; });
-    var vistas = {};
-    var hecho = 0;
+    var precio = (precioEl.value || "").trim();
     enviarBtn.disabled = true;
+    botonesVista(true);
     errorEl.hidden = true;
     progreso.hidden = false;
-    barra.style.width = "0%";
     avance.textContent = "Preparando…";
+    barra.style.width = "0%";
 
-    function paso(nombre, fraccionVista) {
-      var total = orden.length;
-      var fraccion = (hecho + fraccionVista) / total;
-      var pct = Math.round(fraccion * 100);
-      barra.style.width = pct + "%";
-      avance.textContent = "Preparando " + nombre + "… " + pct + "%";
-    }
+    var orden = ["exterior", "techo", "interior"];
+    var vistas = {};
+    var indice = 0;
+    var presentes = orden.filter(function (nombre) { return !!archivos[nombre]; });
 
-    function siguiente(i) {
-      if (i >= orden.length) return Promise.resolve();
-      var nombre = orden[i];
-      paso(nombre, 0);
-      return extraerCuadros(archivos[nombre], function (f) { paso(nombre, f); }).then(function (blobs) {
-        vistas[nombre] = blobs;
-        hecho += 1;
-        return siguiente(i + 1);
+    function siguiente() {
+      if (indice >= presentes.length) {
+        return guardarVistaLocal({ placa: carId, precio: precio, vistas: vistas }).then(function () {
+          mostrarVistaLocal(carId);
+          if (UPLOAD_URL) {
+            return uploadVideo(archivos.exterior, {
+              carId: carId,
+              clientId: clientId,
+              placa: carId,
+              precio: precio,
+              subasta: subasta,
+            }).then(function (result) {
+              if (result && !result.demo) {
+                notaCompartir.textContent = "El video ya se subió. La vista de este teléfono es la que ves en el paso C.";
+                mostrarResultado(result, carId, precio, subasta);
+                // The uploaded car can be shared. The local preview stays in step C.
+                codigoEl.hidden = false;
+                compartir.hidden = false;
+              }
+            }).catch(function (err) {
+              errorEl.hidden = false;
+              errorEl.textContent = "La vista quedó en este teléfono, pero no se pudo subir. " + ((err && err.message) || "");
+            });
+          }
+        });
+      }
+      var nombre = presentes[indice];
+      avance.textContent = "Preparando " + nombre + "…";
+      return extraerCuadros(archivos[nombre], function (hechos, total) {
+        var base = indice / presentes.length;
+        var parte = (hechos / total) / presentes.length;
+        var pct = Math.round((base + parte) * 100);
+        barra.style.width = pct + "%";
+        avance.textContent = "Preparando " + nombre + "… " + pct + "%";
+      }).then(function (cuadros) {
+        vistas[nombre] = cuadros;
+        indice += 1;
+        return siguiente();
       });
     }
 
-    siguiente(0)
-      .then(function () {
-        return guardarVistaLocal({
-          placa: carId,
-          precio: precio ? Number(precio) : "",
-          vistas: vistas,
-          creado: Date.now(),
-        });
-      })
-      .then(function () {
-        vistaLocalLista = true;
-        subidaRemotaOk = false;
-        mostrarClienteLocal();
-        if (!UPLOAD_URL) {
-          mostrarResultadoLocal(carId, precio);
-          return;
-        }
-        avance.textContent = "Subiendo…";
-        return uploadVideo(archivos.exterior, {
-          carId: carId,
-          clientId: clienteId,
-          placa: carId,
-          precio: precio ? Number(precio) : "",
-          subasta: subasta,
-          onProgress: function (fraction) {
-            var pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
-            barra.style.width = pct + "%";
-            avance.textContent = "Subiendo… " + pct + "%";
-          },
-        }).then(function (result) {
-          subidaRemotaOk = true;
-          mostrarResultado(result, carId, precio, subasta);
-        });
-      })
+    siguiente()
       .catch(function (err) {
-        enviarBtn.disabled = false;
         progreso.hidden = true;
         avance.textContent = "";
         errorEl.hidden = false;
-        errorEl.textContent = (err && err.message) || "No se pudo preparar el video. Intenta otra vez.";
+        errorEl.textContent = (err && err.message) || "No se pudo preparar este video. Prueba con otro.";
+      })
+      .then(function () {
+        enviarBtn.disabled = false;
+        botonesVista(false);
       });
   }
 
-  function mostrarResultadoLocal(carId, precio) {
-    enviarBtn.disabled = false;
-    progreso.hidden = true;
-    avance.textContent = "";
-    resultado.hidden = false;
-    mostrarCompartirLocal();
-    if (precio) nota.textContent += " Precio: $ " + miles(precio) + ".";
-    ir("cliente");
-  }
-
   function mostrarResultado(result, placaEscrita, precio, subasta) {
-    var carId = result.carId;
-    var clientId = result.clientId || DEFAULT_CLIENT;
-    enlaceVisor = absoluteViewer(carId, clientId);
-    codigoEmbed = unaLinea(enlaceVisor);
-    codigoEl.textContent = codigoEmbed;
+    var car = result.carId || "fortuner";
+    var cliente = result.clientId || clientId;
+    enlaceVisor = absoluteViewer(car, cliente);
+    syncVisor(car, cliente);
     var extra = [];
-    if (precio) extra.push("Precio: $ " + miles(precio));
+    if (precio) extra.push("Precio: " + precio);
+    if (subasta) extra.push("Subasta: " + subasta);
     var detalle = extra.length ? " " + extra.join(". ") + "." : "";
     if (result.demo) {
-      nota.textContent =
+      notaResultado.textContent = "Listo. Es el carro de ejemplo (anotaste " + placaEscrita + ")." + detalle;
+      notaCompartir.textContent =
         "Demostración con el carro de ejemplo (anotaste " +
         placaEscrita +
         ")." +
         detalle +
-        " El enlace de abajo abre ese ejemplo.";
+        " El código ya se puede pegar y abre ese ejemplo.";
     } else {
-      nota.textContent = "Comparte el enlace o copia el código para la ficha." + detalle;
+      notaResultado.textContent = "Listo. El video ya se puede ver y compartir." + detalle;
+      notaCompartir.textContent = "Copia el código y pégalo en la ficha del carro, o comparte el enlace." + detalle;
     }
     if (subasta) {
-      var nombreSubasta = nombreDeSubasta(subasta);
       enlaceGaleria = absoluteGallery(subasta);
       codigoGaleria = unaLineaGaleria(enlaceGaleria);
       codigoGaleriaEl.textContent = codigoGaleria;
-      document.getElementById("galeria-titulo").textContent = nombreSubasta;
-      galeriaNota.textContent = "Un enlace para todos los carros de " + nombreSubasta + ".";
+      galeriaNota.textContent = "Un código para todos los carros de " + subasta + ".";
       bloqueGaleria.hidden = false;
       if (document.getElementById("share-galeria")._refrescar) {
         document.getElementById("share-galeria")._refrescar();
@@ -398,39 +492,14 @@
       bloqueGaleria.hidden = true;
     }
     resultado.hidden = false;
-    var share = document.getElementById("share-carro");
-    var detalle = document.querySelector("#panel-compartir .para-web");
-    if (share) share.hidden = false;
-    if (detalle) detalle.hidden = false;
-    if (document.getElementById("share-carro")._refrescar) {
-      document.getElementById("share-carro")._refrescar();
-    }
-    ir("compartir");
+    syncCompartir();
+    resultado.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 
-  function miles(valor) {
-    return String(valor).replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  }
-
-  function nombreDeSubasta(id) {
-    if (titulosSubasta[id]) return titulosSubasta[id];
-    var escrito = (subastaEl.value || "").trim();
-    if (escrito && slugSubasta(escrito) === id && escrito !== id) return escrito;
-    return "la subasta";
-  }
 
   function subastaLista() {
-    var escrito = (subastaEl.value || "").trim();
-    if (!escrito) {
-      subastaError.hidden = true;
-      return "";
-    }
-    var idConocido = "";
-    Object.keys(titulosSubasta).forEach(function (id) {
-      if (titulosSubasta[id] === escrito || id === escrito) idConocido = id;
-    });
-    var id = idConocido || slugSubasta(escrito);
-    if (!id) {
+    var id = slugSubasta(subastaEl.value);
+    if ((subastaEl.value || "").trim() && !id) {
       subastaError.hidden = false;
       subastaEl.focus();
       return null;
@@ -452,14 +521,46 @@
     return SITE_BASE + "/galeria/?subasta=" + encodeURIComponent(id);
   }
 
-  function absoluteViewer(carId, clientId) {
+  function unaLineaGaleria(url) {
+    return (
+      '<iframe src="' +
+      url +
+      '" title="Galería de la subasta" style="width:100%;min-height:70vh;border:0" allowfullscreen></iframe>'
+    );
+  }
+
+  function enlaceActual() {
+    return enlaceVisor || absoluteViewer("fortuner", clientId);
+  }
+
+  function syncVisor(car, cliente) {
+    if (localListo) return;
+    if (visorCar === car && visorClient === cliente && visor.getAttribute("src")) return;
+    visorCar = car;
+    visorClient = cliente;
+    visor.src = previewViewer(car, cliente);
+  }
+
+  function syncCompartir() {
+    codigoEmbed = unaLinea(enlaceActual());
+    codigoEl.textContent = codigoEmbed;
+    if (compartir._refrescar) compartir._refrescar();
+  }
+
+  function absoluteViewer(carId, idCliente) {
     return (
       SITE_BASE +
       "/viewer/?car=" +
       encodeURIComponent(carId) +
       "&client=" +
-      encodeURIComponent(clientId)
+      encodeURIComponent(idCliente)
     );
+  }
+
+  function previewViewer(carId, idCliente) {
+    var query = "car=" + encodeURIComponent(carId) + "&client=" + encodeURIComponent(idCliente);
+    if (location.hostname.endsWith("github.io")) return absoluteViewer(carId, idCliente);
+    return "../viewer/?" + query;
   }
 
   function unaLinea(url) {
@@ -467,14 +568,6 @@
       '<iframe src="' +
       url +
       '" title="Vista 360" style="width:100%;max-width:360px;aspect-ratio:9/16;border:0" allowfullscreen></iframe>'
-    );
-  }
-
-  function unaLineaGaleria(url) {
-    return (
-      '<iframe src="' +
-      url +
-      '" title="Galería de la subasta" style="width:100%;min-height:70vh;border:0" allowfullscreen></iframe>'
     );
   }
 
@@ -486,27 +579,25 @@
     return "Mira los carros de la subasta: " + url;
   }
 
-  function prepararCompartir(root, getUrl, mensaje) {
-    if (!mensaje) mensaje = mensajeWhatsApp;
+  function prepararCompartir(root, getUrl, galeria) {
     var wa = root.querySelector("[data-wa]");
     var copyBtn = root.querySelector("[data-copy-link]");
     var qrBtn = root.querySelector("[data-qr]");
+    function mensaje(url) {
+      return galeria ? mensajeGaleria(url) : mensajeWhatsApp(url);
+    }
     function refrescar() {
       var url = getUrl();
       if (url) wa.href = "https://wa.me/?text=" + encodeURIComponent(mensaje(url));
     }
     refrescar();
     copyBtn.addEventListener("click", function () {
-      var url = getUrl();
-      if (!url) return;
-      copyText(url).then(function () {
+      copyText(getUrl()).then(function () {
         confirmar(copyBtn, "Copiado ✓", "Copiar enlace");
       });
     });
     qrBtn.addEventListener("click", function () {
-      var url = getUrl();
-      if (!url) return;
-      abrirQr(url, qrBtn, mensaje === mensajeGaleria
+      abrirQr(getUrl(), qrBtn, galeria
         ? "Al escanearlo se abre la galería."
         : "Al escanearlo se abre el visor.");
     });
@@ -516,7 +607,8 @@
   function abrirQr(url, origen, texto) {
     qrUrl = url;
     qrOrigen = origen;
-    if (texto) qrTexto.textContent = texto;
+    var qrTexto = document.getElementById("qr-texto");
+    if (qrTexto && texto) qrTexto.textContent = texto;
     dibujarQr(url);
     qrUrlEl.textContent = url;
     modal.hidden = false;
@@ -595,11 +687,7 @@
   }
 
   function iniciarDibujo() {
-    var origen = document.querySelector("#panel-grabar .esquema");
-    var hueco = document.getElementById("guia-esquema");
-    if (origen && hueco) hueco.appendChild(origen.cloneNode(true));
-
-    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var svgs = document.querySelectorAll(".diagrama");
     var items = [];
     for (var i = 0; i < svgs.length; i++) {
@@ -611,7 +699,7 @@
       var orbita = svg.querySelector(".orbita");
       var circ = 2 * Math.PI * radio;
       arco.style.strokeDasharray = String(circ);
-      if (reduce) {
+      if (reduceMotion) {
         arco.style.strokeDashoffset = "0";
         continue;
       }
@@ -626,10 +714,7 @@
       var deg = (t * 360).toFixed(3);
       for (var j = 0; j < items.length; j++) {
         var item = items[j];
-        item.orbita.setAttribute(
-          "transform",
-          "rotate(" + deg + " " + item.cx + " " + item.cy + ")"
-        );
+        item.orbita.setAttribute("transform", "rotate(" + deg + " " + item.cx + " " + item.cy + ")");
         item.arco.style.strokeDashoffset = String(item.circ * (1 - t));
       }
       requestAnimationFrame(frame);

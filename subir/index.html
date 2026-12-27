@@ -1,7 +1,20 @@
 <!DOCTYPE html>
-<html lang="es" data-tab="grabar">
+<html lang="es" data-step="a">
 <head>
   <meta charset="utf-8">
+  <script>
+    (function () {
+      var alias = { a: "a", b: "b", c: "c", d: "d", guia: "a", antes: "a", grabar: "b", cliente: "c", compartir: "d" };
+      var raw = (location.hash || "").replace(/^#/, "").toLowerCase();
+      var step = alias[raw] || "a";
+      document.documentElement.setAttribute("data-step", step);
+      if (raw && alias[raw] && alias[raw] !== raw) location.replace("#" + step);
+      var client = "";
+      try { client = new URLSearchParams(location.search).get("client") || ""; }
+      catch (ignore) { client = ""; }
+      if (client.trim()) document.documentElement.setAttribute("data-espera-cliente", "");
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#14663f">
   <meta name="description" content="Graba una vuelta al carro, mira cómo lo ve el cliente y copia el código para la ficha.">
@@ -11,275 +24,253 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="../fonts/fonts.css">
   <link rel="stylesheet" href="subir.css">
-  <script>
-    (function () {
-      var h = (location.hash || "").replace("#", "");
-      if (h === "guia") h = "antes";
-      if (h === "antes" || h === "cliente" || h === "grabar" || h === "compartir") {
-        document.documentElement.setAttribute("data-tab", h);
-      }
-    })();
-  </script>
 </head>
 <body>
-  <header class="cabeza">
-    <h1 class="marca">Visor <span>360</span></h1>
-    <a class="volver" href="../">Inicio</a>
-  </header>
+  <p id="apagado" class="apagado" hidden>Vista 360 no disponible</p>
 
-  <div class="tabbar" role="tablist" aria-label="Secciones" aria-orientation="horizontal">
-    <button type="button" id="tab-antes" role="tab" aria-controls="panel-antes" aria-selected="false" tabindex="-1">Antes</button>
-    <button type="button" id="tab-grabar" role="tab" aria-controls="panel-grabar" aria-selected="true" tabindex="0">Grabar</button>
-    <button type="button" id="tab-cliente" role="tab" aria-controls="panel-cliente" aria-selected="false" tabindex="-1">Cliente</button>
-    <button type="button" id="tab-compartir" role="tab" aria-controls="panel-compartir" aria-selected="false" tabindex="-1">Compartir</button>
-  </div>
+  <div id="app">
+    <header class="cabeza">
+      <h1 class="marca" id="marca">Visor <span>360</span></h1>
+    </header>
 
-  <main class="pagina">
-    <section id="panel-grabar" class="panel" role="tabpanel" aria-labelledby="tab-grabar" tabindex="0">
-      <h2>Graba la vuelta del carro</h2>
-      <p class="lead">El teléfono arma la vista aquí mismo. El video no se envía a ningún servidor.</p>
-      <p id="aviso-demo" class="aviso" hidden>La vista queda solo en este teléfono. No se puede enviar por un enlace.</p>
-      <p id="aviso-cliente" class="aviso" hidden>Vista 360 no disponible</p>
+    <div class="pasos-nav" role="tablist" aria-label="Pasos" aria-orientation="horizontal">
+      <button type="button" id="tab-a" role="tab" aria-controls="panel-a" aria-selected="true" tabindex="0">
+        <span class="letra" aria-hidden="true">A</span>
+        <span class="nombre">Antes de grabar</span>
+      </button>
+      <button type="button" id="tab-b" role="tab" aria-controls="panel-b" aria-selected="false" tabindex="-1">
+        <span class="letra" aria-hidden="true">B</span>
+        <span class="nombre">Grabar y subir</span>
+      </button>
+      <button type="button" id="tab-c" role="tab" aria-controls="panel-c" aria-selected="false" tabindex="-1">
+        <span class="letra" aria-hidden="true">C</span>
+        <span class="nombre">Así lo ve el cliente</span>
+      </button>
+      <button type="button" id="tab-d" role="tab" aria-controls="panel-d" aria-selected="false" tabindex="-1">
+        <span class="letra" aria-hidden="true">D</span>
+        <span class="nombre">Compartir</span>
+      </button>
+    </div>
 
-      <figure class="esquema">
-        <svg class="diagrama" viewBox="0 0 360 404" data-cx="180" data-cy="188" data-r="102" role="img" aria-label="Teléfono horizontal dando una vuelta completa alrededor del carro, a 2 o 3 metros, despacio.">
-          <title>Teléfono horizontal. Una vuelta completa, a 2 o 3 metros, despacio.</title>
-          <circle class="plaza" cx="180" cy="188" r="102"/>
-          <circle class="pista" cx="180" cy="188" r="102"/>
-          <circle class="arco" cx="180" cy="188" r="102" transform="rotate(-90 180 188)"/>
-          <g class="orbita">
-            <path class="estela" d="M85.4 149.8 A102 102 0 0 1 155.3 89.0"/>
-            <g class="fono" transform="translate(180 86)">
-              <rect x="-27" y="-11" width="54" height="22" rx="5" fill="#1c1916"/>
-              <rect x="-23" y="-8" width="46" height="15" rx="2" fill="#e7eef1"/>
-              <rect x="-9" y="8" width="18" height="7" rx="2.5" fill="#1c1916"/>
-              <circle class="lente" cx="-3.2" cy="11.4" r="1.8" fill="#8ea0aa"/>
-              <circle cx="3.4" cy="11.4" r="1.8" fill="#8ea0aa"/>
-              <circle cx="-3.2" cy="11.4" r="0.7" fill="#f4f7f8"/>
-              <circle cx="3.4" cy="11.4" r="0.7" fill="#f4f7f8"/>
-              <circle class="espalda" cx="0" cy="-11" r="0.01" fill="#1c1916"/>
+    <main class="pagina">
+      <section id="panel-a" class="panel" role="tabpanel" aria-labelledby="tab-a" tabindex="0">
+        <h2 id="titulo-a" tabindex="-1">Antes de grabar</h2>
+        <p class="lead">Son videos distintos. Los tres empiezan de frente y giran en el sentido de las agujas del reloj.</p>
+        <ul class="lista">
+          <li>De día, a la sombra o con cielo nublado.</li>
+          <li>Teléfono horizontal. 1080p o 4K. Sin zoom.</li>
+          <li>Mantén pulsada la pantalla para fijar la exposición.</li>
+        </ul>
+        <h2>Exterior · 30 a 40 segundos</h2>
+
+        <figure class="esquema">
+          <svg class="diagrama" viewBox="0 0 360 404" data-cx="180" data-cy="188" data-r="102" role="img" aria-label="Teléfono horizontal dando una vuelta completa alrededor del carro, a 2 o 3 metros, despacio.">
+            <title>Teléfono horizontal. Una vuelta completa, a 2 o 3 metros, despacio.</title>
+            <circle class="plaza" cx="180" cy="188" r="102"/>
+            <circle class="pista" cx="180" cy="188" r="102"/>
+            <circle class="arco" cx="180" cy="188" r="102" transform="rotate(-90 180 188)"/>
+            <g class="orbita">
+              <path class="estela" d="M85.4 149.8 A102 102 0 0 1 155.3 89.0"/>
+              <g class="fono" transform="translate(180 86)">
+                <rect x="-27" y="-11" width="54" height="22" rx="5" fill="#1c1916"/>
+                <rect x="-23" y="-8" width="46" height="15" rx="2" fill="#e7eef1"/>
+                <rect x="-9" y="8" width="18" height="7" rx="2.5" fill="#1c1916"/>
+                <circle class="lente" cx="-3.2" cy="11.4" r="1.8" fill="#8ea0aa"/>
+                <circle cx="3.4" cy="11.4" r="1.8" fill="#8ea0aa"/>
+                <circle cx="-3.2" cy="11.4" r="0.7" fill="#f4f7f8"/>
+                <circle cx="3.4" cy="11.4" r="0.7" fill="#f4f7f8"/>
+                <circle class="espalda" cx="0" cy="-11" r="0.01" fill="#1c1916"/>
+              </g>
             </g>
-          </g>
-          <g class="carro" transform="translate(180 188)">
-            <ellipse cx="0" cy="5" rx="46" ry="72" fill="#1c1916" opacity="0.05"/>
-            <rect x="-42" y="-50" width="11" height="24" rx="3.5" fill="#171717"/>
-            <rect x="31" y="-50" width="11" height="24" rx="3.5" fill="#171717"/>
-            <rect x="-42" y="26" width="11" height="24" rx="3.5" fill="#171717"/>
-            <rect x="31" y="26" width="11" height="24" rx="3.5" fill="#171717"/>
-            <rect x="-30" y="-66" width="60" height="132" rx="20" fill="#2a343b"/>
-            <rect x="-24" y="-18" width="48" height="52" rx="10" fill="#1b252b"/>
-            <path d="M-18 -16 H18 L13 -2 H-13 Z" fill="#d7e4ec"/>
-            <path d="M-13 18 H13 L17 30 H-17 Z" fill="#c5d5df"/>
-            <rect x="-22" y="-62" width="13" height="6" rx="2" fill="#f3f0e6"/>
-            <rect x="9" y="-62" width="13" height="6" rx="2" fill="#f3f0e6"/>
-            <rect x="-20" y="54" width="11" height="4.5" rx="1.5" fill="#d15b54"/>
-            <rect x="9" y="54" width="11" height="4.5" rx="1.5" fill="#d15b54"/>
-            <rect x="-36" y="-14" width="8" height="6" rx="2" fill="#2a343b"/>
-            <rect x="28" y="-14" width="8" height="6" rx="2" fill="#2a343b"/>
-          </g>
-          <text class="etiq corta" x="247" y="192" text-anchor="middle">2–3 m</text>
-          <text class="etiq" x="180" y="34" text-anchor="middle">horizontal</text>
-          <text class="etiq" x="16" y="348">despacio</text>
-          <text class="etiq" x="180" y="386" text-anchor="middle">una vuelta completa</text>
-        </svg>
-      </figure>
+            <g class="carro" transform="translate(180 188)">
+              <ellipse cx="0" cy="5" rx="46" ry="72" fill="#1c1916" opacity="0.05"/>
+              <rect x="-42" y="-50" width="11" height="24" rx="3.5" fill="#171717"/>
+              <rect x="31" y="-50" width="11" height="24" rx="3.5" fill="#171717"/>
+              <rect x="-42" y="26" width="11" height="24" rx="3.5" fill="#171717"/>
+              <rect x="31" y="26" width="11" height="24" rx="3.5" fill="#171717"/>
+              <rect x="-30" y="-66" width="60" height="132" rx="20" fill="#2a343b"/>
+              <rect x="-24" y="-18" width="48" height="52" rx="10" fill="#1b252b"/>
+              <path d="M-18 -16 H18 L13 -2 H-13 Z" fill="#d7e4ec"/>
+              <path d="M-13 18 H13 L17 30 H-17 Z" fill="#c5d5df"/>
+              <rect x="-22" y="-62" width="13" height="6" rx="2" fill="#f3f0e6"/>
+              <rect x="9" y="-62" width="13" height="6" rx="2" fill="#f3f0e6"/>
+              <rect x="-20" y="54" width="11" height="4.5" rx="1.5" fill="#d15b54"/>
+              <rect x="9" y="54" width="11" height="4.5" rx="1.5" fill="#d15b54"/>
+              <rect x="-36" y="-14" width="8" height="6" rx="2" fill="#2a343b"/>
+              <rect x="28" y="-14" width="8" height="6" rx="2" fill="#2a343b"/>
+            </g>
+            <text class="etiq corta" x="247" y="192" text-anchor="middle">2–3 m</text>
+            <text class="etiq" x="180" y="34" text-anchor="middle">horizontal</text>
+            <text class="etiq" x="16" y="348">despacio</text>
+            <text class="etiq" x="180" y="386" text-anchor="middle">una vuelta completa</text>
+          </svg>
+        </figure>
 
-      <ol class="pasos">
-        <li>
-          <span class="num">1</span>
-          <p><strong>Horizontal</strong><span>Gira el teléfono de lado.</span></p>
-        </li>
-        <li>
-          <span class="num">2</span>
-          <p><strong>Despacio, una vuelta</strong><span>Camina un círculo completo sin parar.</span></p>
-        </li>
-        <li>
-          <span class="num">3</span>
-          <p><strong>Misma distancia</strong><span>Quédate a unos 2–3 metros todo el tiempo.</span></p>
-        </li>
-      </ol>
+        <ol class="pasos">
+          <li>
+            <span class="num">1</span>
+            <p><strong>Horizontal</strong><span>Gira el teléfono de lado antes de empezar.</span></p>
+          </li>
+          <li>
+            <span class="num">2</span>
+            <p><strong>Despacio, una vuelta</strong><span>Un círculo completo. Al cerrar, sigue un paso más.</span></p>
+          </li>
+          <li>
+            <span class="num">3</span>
+            <p><strong>Unos 2–3 metros</strong><span>La misma distancia todo el tiempo. No te acerques al final.</span></p>
+          </li>
+        </ol>
 
-      <label class="campo" for="placa">
-        <span>Placa o código del carro</span>
-        <input id="placa" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="Ejemplo: PBX-1234">
-      </label>
-      <p id="placa-error" class="error" hidden>Escribe la placa o el código del carro.</p>
+        <ul class="lista">
+          <li>Altura de la ventana, a la mitad del carro.</li>
+          <li>De día, con el sol a un lado.</li>
+          <li>Que nadie cruce entre el carro y el teléfono.</li>
+          <li>Velocidad pareja. No tapes la placa.</li>
+        </ul>
 
-      <label class="campo" for="precio">
-        <span>Precio (opcional)</span>
-        <span class="precio-caja">
-          <span class="prefijo" aria-hidden="true">$</span>
-          <input id="precio" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="28.500">
-        </span>
-      </label>
-      <label class="campo" for="subasta">
-        <span>Subasta (opcional)</span>
-        <input id="subasta" type="text" list="subastas-lista" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="48" placeholder="Elige una o escribe el código">
-        <datalist id="subastas-lista"></datalist>
-      </label>
-      <p id="subasta-error" class="error" hidden>Usa letras y números. Ejemplo: demo-subasta.</p>
 
-      <div class="vista-slot" data-vista="exterior">
-        <h3>Exterior <span>obligatorio</span></h3>
-        <p>Una vuelta alrededor, a la altura del pecho.</p>
-        <input class="archivo grabar-vista" data-vista="exterior" type="file" accept="video/*" capture="environment">
-        <input class="archivo elegir-vista" data-vista="exterior" type="file" accept="video/*">
-        <div class="pila">
-          <button class="boton btn-grabar-vista" data-vista="exterior" type="button">Grabar exterior</button>
-          <button class="boton secundario btn-elegir-vista" data-vista="exterior" type="button">Elegir video de exterior</button>
+        <h2>Techo · 30 a 40 segundos</h2>
+        <figure class="esquema">
+          <svg class="guia-dibujo" viewBox="0 0 320 160" role="img" aria-label="Teléfono en un palo de 2,5 a 3 metros, inclinado hacia abajo sobre el carro.">
+            <rect x="70" y="100" width="150" height="32" rx="10" fill="#2a343b"/>
+            <path d="M210 28 L168 82" stroke="#14663f" stroke-width="4" fill="none"/>
+            <rect x="196" y="12" width="36" height="22" rx="4" fill="#111827" transform="rotate(28 214 23)"/>
+            <text x="16" y="24" fill="#111827" font-size="13" font-weight="600">2,5–3 m</text>
+            <text x="150" y="150" fill="#4B5563" font-size="12">unos 30° hacia abajo</text>
+          </svg>
+        </figure>
+        <ol class="pasos">
+          <li><span class="num">1</span><p><strong>Palo firme</strong><span>Sujeta el teléfono a un palo largo, a 2,5–3 metros de alto.</span></p></li>
+          <li><span class="num">2</span><p><strong>Unos 30° hacia abajo</strong><span>Así se ven el techo y el capó.</span></p></li>
+          <li><span class="num">3</span><p><strong>Graba antes de subir el palo</strong><span>La misma vuelta, el mismo inicio y el mismo sentido que el exterior.</span></p></li>
+        </ol>
+
+        <h2>Interior · 15 a 20 segundos</h2>
+        <figure class="esquema">
+          <svg class="guia-dibujo" viewBox="0 0 320 150" role="img" aria-label="Teléfono en el centro del carro, entre los asientos de adelante.">
+            <rect x="48" y="18" width="224" height="100" rx="24" fill="#F3F4F6" stroke="#E5E7EB"/>
+            <rect x="78" y="36" width="52" height="28" rx="8" fill="#d1d5db"/>
+            <rect x="190" y="36" width="52" height="28" rx="8" fill="#d1d5db"/>
+            <circle cx="160" cy="86" r="14" fill="#14663f"/>
+            <text x="160" y="140" text-anchor="middle" fill="#4B5563" font-size="12">centro, a la altura de la cabeza</text>
+          </svg>
+        </figure>
+        <ol class="pasos">
+          <li><span class="num">1</span><p><strong>Abre las puertas</strong><span>Siéntate o sostén el teléfono en el centro, entre los asientos de adelante, a la altura de la cabeza.</span></p></li>
+          <li><span class="num">2</span><p><strong>Primero el tablero</strong><span>Gira despacio en el sitio, una vuelta completa.</span></p></li>
+          <li><span class="num">3</span><p><strong>Gran angular si lo hay</strong><span>Usa 0,5x si el teléfono lo tiene. Si no, la cámara principal sirve.</span></p></li>
+        </ol>
+
+        <button type="button" class="boton siguiente" data-ir="b">Siguiente: B →</button>
+      </section>
+
+      <section id="panel-b" class="panel" role="tabpanel" aria-labelledby="tab-b" tabindex="-1">
+        <h2 id="titulo-b" tabindex="-1">Grabar y subir</h2>
+        <p class="lead">Escribe la placa y agrega los videos. El teléfono arma la vista aquí mismo.</p>
+        <p id="aviso-demo" class="aviso" hidden>La vista queda solo en este teléfono. No se envía el video.</p>
+
+        <label class="campo" for="placa">
+          <span>Placa o código del carro</span>
+          <input id="placa" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="Ejemplo: PBX-1234">
+        </label>
+        <p id="placa-error" class="error" hidden>Escribe la placa o el código del carro.</p>
+
+        <label class="campo" for="precio">
+          <span>Precio (opcional)</span>
+          <input id="precio" type="text" inputmode="decimal" autocomplete="off" maxlength="40" placeholder="Ejemplo: 28500 o A consultar">
+        </label>
+        <label class="campo" for="subasta">
+          <span>Subasta (opcional)</span>
+          <input id="subasta" type="text" list="subastas-lista" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="48" placeholder="Elige una o escribe el código">
+          <datalist id="subastas-lista"></datalist>
+        </label>
+        <p id="subasta-error" class="error" hidden>Usa letras y números. Ejemplo: demo-subasta.</p>
+
+
+        <div class="vista-slot" data-vista="exterior">
+          <h3>Exterior <span>obligatorio</span></h3>
+          <input class="archivo grabar-vista" data-vista="exterior" type="file" accept="video/*" capture="environment">
+          <input class="archivo elegir-vista" data-vista="exterior" type="file" accept="video/*">
+          <div class="pila">
+            <button class="boton btn-grabar-vista" data-vista="exterior" type="button">Grabar exterior</button>
+            <button class="boton secundario btn-elegir-vista" data-vista="exterior" type="button">Elegir video de exterior</button>
+          </div>
+          <p class="estado-vista" data-vista="exterior">Todavía no hay video.</p>
         </div>
-        <p class="estado-vista" data-vista="exterior">Todavía no hay video.</p>
-      </div>
-
-      <div class="vista-slot" data-vista="techo">
-        <h3>Techo <span>opcional</span></h3>
-        <p>La misma vuelta, con el teléfono en un palo.</p>
-        <input class="archivo grabar-vista" data-vista="techo" type="file" accept="video/*" capture="environment">
-        <input class="archivo elegir-vista" data-vista="techo" type="file" accept="video/*">
-        <div class="pila">
-          <button class="boton secundario btn-grabar-vista" data-vista="techo" type="button">Grabar techo</button>
-          <button class="boton secundario btn-elegir-vista" data-vista="techo" type="button">Elegir video de techo</button>
+        <div class="vista-slot" data-vista="techo">
+          <h3>Techo <span>opcional</span></h3>
+          <input class="archivo grabar-vista" data-vista="techo" type="file" accept="video/*" capture="environment">
+          <input class="archivo elegir-vista" data-vista="techo" type="file" accept="video/*">
+          <div class="pila">
+            <button class="boton secundario btn-grabar-vista" data-vista="techo" type="button">Grabar techo</button>
+            <button class="boton secundario btn-elegir-vista" data-vista="techo" type="button">Elegir video de techo</button>
+          </div>
+          <p class="estado-vista" data-vista="techo">Sin video. Esta vista no aparecerá.</p>
         </div>
-        <p class="estado-vista" data-vista="techo">Sin video. Esta vista no aparecerá.</p>
-      </div>
-
-      <div class="vista-slot" data-vista="interior">
-        <h3>Interior <span>opcional</span></h3>
-        <p>Una vuelta en el centro del carro, mirando primero el tablero.</p>
-        <input class="archivo grabar-vista" data-vista="interior" type="file" accept="video/*" capture="environment">
-        <input class="archivo elegir-vista" data-vista="interior" type="file" accept="video/*">
-        <div class="pila">
-          <button class="boton secundario btn-grabar-vista" data-vista="interior" type="button">Grabar interior</button>
-          <button class="boton secundario btn-elegir-vista" data-vista="interior" type="button">Elegir video de interior</button>
+        <div class="vista-slot" data-vista="interior">
+          <h3>Interior <span>opcional</span></h3>
+          <input class="archivo grabar-vista" data-vista="interior" type="file" accept="video/*" capture="environment">
+          <input class="archivo elegir-vista" data-vista="interior" type="file" accept="video/*">
+          <div class="pila">
+            <button class="boton secundario btn-grabar-vista" data-vista="interior" type="button">Grabar interior</button>
+            <button class="boton secundario btn-elegir-vista" data-vista="interior" type="button">Elegir video de interior</button>
+          </div>
+          <p class="estado-vista" data-vista="interior">Sin video. Esta vista no aparecerá.</p>
         </div>
-        <p class="estado-vista" data-vista="interior">Sin video. Esta vista no aparecerá.</p>
-      </div>
 
-      <section id="previo" class="previo">
         <button id="enviar" class="boton" type="button">Preparar la vista</button>
         <div id="progreso" class="progreso" hidden><span id="barra"></span></div>
         <p id="avance" class="estado"></p>
         <p id="error" class="error" hidden></p>
+
+        <section id="resultado" class="resultado" hidden>
+          <p id="nota-resultado" class="listo"></p>
+          <button id="otro" class="boton secundario" type="button">Subir otro carro</button>
+        </section>
+
+        <button type="button" class="boton siguiente" data-ir="c">Siguiente: C →</button>
       </section>
 
-      <section id="resultado" class="resultado" hidden>
-        <h2>Listo</h2>
-        <p>La vista de este carro quedó en este teléfono. Ábrela en Cliente.</p>
-        <button id="otro" class="boton secundario" type="button">Preparar otro carro</button>
+      <section id="panel-c" class="panel" role="tabpanel" aria-labelledby="tab-c" tabindex="-1">
+        <h2 id="titulo-c" tabindex="-1">Así lo ve el cliente</h2>
+        <p class="lead" id="cliente-lead">El comprador abre la ficha y gira el carro con el dedo. Este es el ejemplo Fortuner.</p>
+        <div class="marco">
+          <iframe id="visor" title="Vista 360 de ejemplo" allowfullscreen></iframe>
+        </div>
+        <p class="marco-nota">En el teléfono del comprador</p>
+        <button type="button" class="boton siguiente" data-ir="d">Siguiente: D →</button>
       </section>
-    </section>
 
-    <section id="panel-cliente" class="panel" role="tabpanel" aria-labelledby="tab-cliente" tabindex="-1">
-      <h2>Así lo ve el cliente</h2>
-      <p class="lead" id="cliente-lead">El comprador abre la ficha y gira el carro con el dedo. Este es el ejemplo Fortuner.</p>
-      <div class="cliente">
-        <div>
-          <div class="marco">
-            <iframe data-src="../viewer/?car=fortuner&amp;client=demo" title="Vista 360 de ejemplo" allowfullscreen></iframe>
-          </div>
-          <p class="marco-nota" id="cliente-nota">Ejemplo Fortuner. Cuando prepares un video, aquí se ve ese carro.</p>
-        </div>
-        <div>
-          <h2>Lo que puede hacer</h2>
-          <p class="lead">Girar el exterior, ver el techo y entrar al interior cuando el carro los tiene. El enlace para enviarlo está en Compartir.</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="panel-compartir" class="panel" role="tabpanel" aria-labelledby="tab-compartir" tabindex="-1">
-      <h2>Compartir</h2>
-      <p id="resultado-nota" class="lead">Este enlace abre el ejemplo. Si preparas un video, la vista queda solo en este teléfono y no se puede enviar.</p>
-      <div class="pila" id="share-carro">
-        <a class="boton" data-wa href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
-        <button type="button" class="boton secundario" data-copy-link>Copiar enlace</button>
-        <button type="button" class="boton secundario" data-qr>Código QR</button>
-      </div>
-      <details class="para-web">
-        <summary>Para la página web del cliente</summary>
+      <section id="panel-d" class="panel" role="tabpanel" aria-labelledby="tab-d" tabindex="-1">
+        <h2 id="titulo-d" tabindex="-1">Compartir</h2>
+        <p id="nota-compartir" class="lead">Código del carro de ejemplo. Si preparas un video, la vista queda solo en este teléfono y no se puede enviar.</p>
         <pre id="codigo" class="codigo"></pre>
-        <button id="copiar" class="boton secundario" type="button">Copiar código</button>
-      </details>
-      <div id="bloque-galeria" class="bloque-galeria" hidden>
-        <h2 id="galeria-titulo">Galería</h2>
-        <p id="galeria-nota" class="lead"></p>
-        <div class="pila" id="share-galeria">
-          <a class="boton" data-wa href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
+        <div class="pila" id="compartir">
+          <button id="copiar" class="boton" type="button">Copiar código</button>
+          <a class="boton secundario" data-wa href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
           <button type="button" class="boton secundario" data-copy-link>Copiar enlace</button>
           <button type="button" class="boton secundario" data-qr>Código QR</button>
         </div>
-        <details class="para-web">
-          <summary>Para la página web del cliente</summary>
+        <div id="bloque-galeria" class="bloque-galeria" hidden>
+          <h2>Galería de la subasta</h2>
+          <p id="galeria-nota" class="lead"></p>
           <pre id="codigo-galeria" class="codigo"></pre>
-          <button id="copiar-galeria" class="boton secundario" type="button">Copiar código</button>
-        </details>
-      </div>
-    </section>
-
-    <section id="panel-antes" class="panel" role="tabpanel" aria-labelledby="tab-antes" tabindex="-1">
-      <h2>Cómo grabar las tres vueltas</h2>
-      <p class="lead">Son videos distintos. Los tres empiezan de frente y giran en el sentido de las agujas del reloj.</p>
-      <ul class="lista">
-        <li>De día, a la sombra o con cielo nublado.</li>
-        <li>Teléfono horizontal. 1080p o 4K. Sin zoom.</li>
-        <li>Mantén pulsada la pantalla para fijar la exposición.</li>
-        <li>Empieza de frente al carro y gira siempre hacia el mismo lado.</li>
-      </ul>
-
-      <h2>Exterior · 30 a 40 segundos</h2>
-      <div id="guia-esquema"></div>
-      <ol class="pasos">
-        <li><span class="num">1</span><p><strong>A la altura del pecho</strong><span>Unos 3 metros del carro. Teléfono horizontal.</span></p></li>
-        <li><span class="num">2</span><p><strong>Una vuelta despacio</strong><span>Camina un círculo completo, a la misma distancia.</span></p></li>
-        <li><span class="num">3</span><p><strong>Termina donde empezaste</strong><span>De frente, en el mismo punto.</span></p></li>
-      </ol>
-
-      <h2>Techo · 30 a 40 segundos</h2>
-      <figure class="esquema">
-        <svg class="guia-dibujo" viewBox="0 0 320 180" role="img" aria-label="Teléfono en un palo de 2,5 a 3 metros, inclinado hacia abajo sobre el carro.">
-          <rect x="70" y="118" width="150" height="36" rx="10" fill="#2a343b"/>
-          <rect x="96" y="108" width="70" height="16" rx="4" fill="#1b252b"/>
-          <path d="M210 40 L168 96" stroke="#14663f" stroke-width="4" fill="none"/>
-          <rect x="196" y="22" width="36" height="22" rx="4" fill="#111827" transform="rotate(28 214 33)"/>
-          <text x="16" y="28" fill="#111827" font-size="13" font-weight="600">2,5–3 m</text>
-          <text x="168" y="168" fill="#4B5563" font-size="12">unos 30° hacia abajo</text>
-        </svg>
-      </figure>
-      <ol class="pasos">
-        <li><span class="num">1</span><p><strong>Palo firme</strong><span>Sujeta el teléfono a un palo o selfie stick largo, a 2,5–3 metros de alto.</span></p></li>
-        <li><span class="num">2</span><p><strong>Unos 30° hacia abajo</strong><span>Así se ven el techo y el capó.</span></p></li>
-        <li><span class="num">3</span><p><strong>Graba antes de subir el palo</strong><span>La misma vuelta, el mismo inicio y el mismo sentido que el exterior.</span></p></li>
-      </ol>
-
-      <h2>Interior · 15 a 20 segundos</h2>
-      <figure class="esquema">
-        <svg class="guia-dibujo" viewBox="0 0 320 180" role="img" aria-label="Teléfono en el centro del carro, entre los asientos de adelante, girando en el sitio.">
-          <rect x="48" y="28" width="224" height="124" rx="28" fill="#F3F4F6" stroke="#E5E7EB"/>
-          <rect x="78" y="48" width="52" height="36" rx="8" fill="#d1d5db"/>
-          <rect x="190" y="48" width="52" height="36" rx="8" fill="#d1d5db"/>
-          <circle cx="160" cy="108" r="16" fill="#14663f"/>
-          <path d="M160 78 A30 30 0 1 1 132 120" fill="none" stroke="#14663f" stroke-width="3"/>
-          <text x="160" y="168" text-anchor="middle" fill="#4B5563" font-size="12">centro, a la altura de la cabeza</text>
-        </svg>
-      </figure>
-      <ol class="pasos">
-        <li><span class="num">1</span><p><strong>Abre las puertas</strong><span>Así entra luz. Siéntate o sostén el teléfono en el centro, entre los asientos de adelante, a la altura de la cabeza.</span></p></li>
-        <li><span class="num">2</span><p><strong>Primero el tablero</strong><span>Apunta al parabrisas y al tablero. Gira despacio en el sitio, una vuelta completa.</span></p></li>
-        <li><span class="num">3</span><p><strong>Gran angular si lo hay</strong><span>Usa 0,5x si el teléfono lo tiene. Si no, la cámara principal sirve.</span></p></li>
-      </ol>
-
-      <div class="pila">
-        <a class="boton" href="#grabar">Grabar un video</a>
-        <a class="boton secundario" href="../">Volver al inicio</a>
-      </div>
-    </section>
-  </main>
+          <div class="pila" id="share-galeria">
+            <button id="copiar-galeria" class="boton" type="button">Copiar código</button>
+            <a class="boton secundario" data-wa href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
+            <button type="button" class="boton secundario" data-copy-link>Copiar enlace</button>
+            <button type="button" class="boton secundario" data-qr>Código QR</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <div id="qr-modal" class="qr-modal" hidden>
     <div class="qr-caja" role="dialog" aria-modal="true" aria-labelledby="qr-titulo">
       <h2 id="qr-titulo">Código QR</h2>
-      <p id="qr-texto" class="lead">Al escanearlo se abre el visor.</p>
+      <p class="lead">Al escanearlo se abre el visor.</p>
       <canvas id="qr-canvas" role="img" aria-label="Código QR del enlace del visor"></canvas>
       <p id="qr-url" class="qr-url"></p>
       <div class="pila">

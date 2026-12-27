@@ -345,3 +345,17 @@ html, body {
 }
 
 [hidden] { display: none !important; }
+.client-logo {
+  position: absolute;
+  z-index: 3;
+  top: 64px;
+  left: 12px;
+  height: 36px;
+  width: auto;
+  max-width: 92px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 8px;
+  padding: 3px;
+  pointer-events: none;
+}
