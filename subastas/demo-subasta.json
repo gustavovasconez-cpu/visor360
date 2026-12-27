@@ -1,8 +1,8 @@
 {
   "client": "demo",
   "title": "Subasta de ejemplo",
-  "date": "2026-12-06",
-  "cierre": "2026-12-20",
+  "date": "2026-12-27",
+  "cierre": "2027-12-31",
   "cars": [
     {
       "car": "fortuner",

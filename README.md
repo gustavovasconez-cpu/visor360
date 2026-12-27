@@ -122,7 +122,7 @@ Una subasta es un JSON en `subastas/<id>.json`. El id va en la dirección: `gale
   "client": "demo",
   "title": "Subasta de diciembre",
   "date": "2026-12-06",
-  "cierre": "2026-12-20",
+  "cierre": "2027-12-31",
   "cars": [
     {
       "car": "fortuner",
